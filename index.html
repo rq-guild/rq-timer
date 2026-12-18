@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Royal Quest — Таймер Гильдии</title>
+<style>
+body{background:linear-gradient(rgba(12,14,18,.80),rgba(12,14,18,.88)),url('Krokodil RQ bg.jpg') center/cover fixed no-repeat;color:#e6e8ec;font-family:sans-serif;padding:15px;max-width:950px;margin:0 auto;min-height:100vh}
+header,.toolbar,.filters,.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header,.toolbar{justify-content:space-between;margin-bottom:12px}
+button{background:#282d37;color:#fff;border:1px solid #383e4c;padding:6px 10px;border-radius:6px;cursor:pointer;font-weight:600}
+button.active,button.primary{background:#3b82f6;border-color:#3b82f6}
+button.kill{background:#10b981;border-color:#10b981}
+button.danger{background:rgba(239,68,68,.18);color:#f87171;border-color:#ef4444}
+input{background:rgba(18,20,24,.9);border:1px solid #2c313c;color:#fff;padding:8px 10px;border-radius:6px}
+.card{background:rgba(28,31,38,.90);backdrop-filter:blur(4px);border:1px solid #2c313c;border-left:5px solid #383e4c;border-radius:8px;padding:10px;margin-bottom:7px;display:grid;grid-template-columns:2fr 2fr auto;gap:10px;align-items:center}
+.st-wait{border-left-color:#3b82f6}.st-window{border-left-color:#f59e0b;background:rgba(38,33,24,.94)}.st-over{border-left-color:#ef4444;background:rgba(41,25,28,.94)}
+.track{width:100%;height:6px;background:#121418;border-radius:5px;overflow:hidden;margin-top:4px}
+.fill{height:100%;background:#3b82f6}.st-window .fill{background:#f59e0b}.st-over .fill{background:#ef4444;width:100%!important}
+.overlay{position:fixed;inset:0;background:linear-gradient(rgba(10,12,16,.55),rgba(10,12,16,.78)),url('Royal Quest bg.jpg') center/cover no-repeat;display:flex;align-items:center;justify-content:center;z-index:9}
+.box{background:rgba(22,26,34,.86);backdrop-filter:blur(8px);border:1px solid rgba(96,165,250,.45);box-shadow:0 15px 40px rgba(0,0,0,.85);padding:26px;border-radius:14px;display:flex;flex-direction:column;gap:12px;width:320px;text-align:center}
+.box input{background:rgba(12,15,20,.92);text-align:center}
+.box button{padding:9px;font-size:15px}
+.upd-badge{font-size:12px;background:rgba(59,130,246,.16);border:1px solid rgba(59,130,246,.35);color:#93c5fd;padding:3px 8px;border-radius:6px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;z-index:20;padding:15px}
+.modal-card{background:#1c1f26;border:1px solid #383e4c;border-radius:12px;width:100%;max-width:480px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.log-list{max-height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.log-row{background:#121418;border:1px solid #2c313c;padding:7px 10px;border-radius:6px;font-size:13px;display:flex;justify-content:space-between;gap:8px}
+.help-item{background:#121418;border:1px solid #2c313c;padding:9px 11px;border-radius:7px;font-size:13px;line-height:1.45;color:#cbd5e1}
+.help-item b{color:#60a5fa}
+.edit-box{background:#121418;border:1px solid #2c313c;padding:10px;border-radius:8px;display:flex;flex-direction:column;gap:8px}
+</style>
+</head>
+<body>
+
+<div class="overlay" id="auth">
+  <div class="box">
+    <div style="font-size:12px;color:#60a5fa;font-weight:700;letter-spacing:1.2px;text-transform:uppercase">Royal Quest</div>
+    <h3 style="margin:0;font-size:20px">⚔️ Страж Респа</h3>
+    <input id="uIn" placeholder="Твой игровой ник">
+    <input id="pIn" type="password" placeholder="Пароль гильдии" onkeydown="if(event.key==='Enter')login()">
+    <div id="err" style="color:#f87171;font-size:13px;display:none">Неверный пароль или доступ закрыт!</div>
+    <button class="primary" onclick="login()">Войти в таймер</button>
+  </div>
+</div>
+
+<div class="modal" id="logModal" onclick="if(event.target===this)toggleLog(false)">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <b>📜 Общая история респов (последние 50)</b>
+      <button onclick="toggleLog(false)">✕</button>
+    </div>
+    <div class="log-list" id="logBox">Загрузка...</div>
+  </div>
+</div>
+
+<div class="modal" id="editModal" onclick="if(event.target===this)closeEdit()">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <b id="editTitle">⚙️ Настройка времени</b>
+      <button onclick="closeEdit()">✕</button>
+    </div>
+    <div class="edit-box">
+      <div style="font-size:12px;color:#8b92a5">Указать точное время убийства (по твоим часам):</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input id="editTimeIn" type="time" style="flex:1;font-size:15px">
+        <button class="primary" onclick="applyExactTime()">Применить</button>
+      </div>
+      <div style="font-size:12px;color:#8b92a5;margin-top:4px">Быстрый сдвиг времени:</div>
+      <div style="display:flex;gap:6px">
+        <button style="flex:1" onclick="shiftMob(-5)">-5м</button>
+        <button style="flex:1" onclick="shiftMob(-1)">-1м</button>
+        <button style="flex:1" onclick="shiftMob(1)">+1м</button>
+        <button style="flex:1" onclick="shiftMob(5)">+5м</button>
+      </div>
+      <button class="danger" style="margin-top:4px" onclick="resetMobTimer()">⏹ Сбросить таймер</button>
+    </div>
+    <div style="font-size:12px;color:#8b92a5">📜 История правок по этому мобу:</div>
+    <div class="log-list" id="mobLogBox" style="max-height:150px">Загрузка...</div>
+  </div>
+</div>
+
+<div class="modal" id="helpModal" onclick="if(event.target===this)document.getElementById('helpModal').style.display='none'">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <b>❓ Как пользоваться таймером гильдии</b>
+      <button onclick="document.getElementById('helpModal').style.display='none'">✕</button>
+    </div>
+    <div class="log-list" style="max-height:400px">
+      <div class="help-item"><b>1. Отметка убийства («⚔️ Убит»):</b> Сразу после убийства босса или элитки нажми зеленую кнопку. Таймер запустится у всей гильдии в реальном времени, а рядом запишется твой ник и точное время.</div>
+      <div class="help-item"><b>2. Настройка времени и история моба («⚙️ Правка»):</b> Нажми на эту кнопку у активного моба, чтобы:<br>• Вписать точное время убийства и нажать <b>«Применить»</b>.<br>• Быстро сдвинуть таймер кнопками <b>-5м / -1м / +1м / +5м</b>.<br>• Полностью сбросить отсчет кнопкой <b>«⏹ Сбросить таймер»</b>.<br>• Посмотреть историю правок именно по этому боссу внизу окна.</div>
+      <div class="help-item"><b>3. Разные часовые пояса:</b> Таймер автоматически подстраивается под твой часовой пояс — каждый видит время респа по своим местным часам, а обратный отсчет у всех идет одинаково. Если вписываешь время вручную в <b>«⚙️ Правка»</b> — указывай именно <b>своё местное время</b>, система сама пересчитает его для остальных.</div>
+      <div class="help-item"><b>4. Цвета полосок:</b><br>• <span style="color:#60a5fa">Синяя</span> — идет отсчет до респа (видно оставшееся время и точный час появления).<br>• <span style="color:#f59e0b">Оранжевая (Окно / Респ)</span> — моб уже должен появиться, пора проверять точку!<br>• <span style="color:#f87171">Красная</span> — время респа прошло, срочно проверьте локацию.</div>
+      <div class="help-item"><b>5. Горн и голосовой диктор («🔔 Звук»):</b> За 5 минут до респа и в момент появления моба сработает приятный громкий сигнал, диктор назовет имя, этаж и локацию, а вкладка браузера начнет мигать. Нажми кнопку звука один раз при входе для проверки.</div>
+      <div class="help-item"><b>6. Общий журнал («📜 Лог»):</b> Показывает последние 50 действий всех согильдийцев — всегда видно, кто, кого и во сколько отметил или поправил.</div>
+    </div>
+  </div>
+</div>
+
+<div id="app" style="display:none">
+  <header>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <b>⚔️ Страж Респа</b>
+      <span id="st" style="font-size:12px;color:#60a5fa">Синхр...</span>
+      <span id="lastUpd" class="upd-badge" style="display:none"></span>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+      <span id="uBadge" style="color:#10b981;font-weight:bold;margin-right:4px"></span>
+      <button id="sndBtn" onclick="toggleSound()">🔔 Звук: ВКЛ</button>
+      <button onclick="toggleLog(true)">📜 Лог</button>
+      <button onclick="logout()">Выйти</button>
+    </div>
+  </header>
+  <div class="toolbar">
+    <div class="filters">
+      <button class="fbtn active" onclick="setF('all',this)">Все</button>
+      <button class="fbtn" onclick="setF('act',this)">Активные</button>
+      <button class="fbtn" onclick="document.getElementById('helpModal').style.display='flex'">❓ Помощь</button>
+      <button class="fbtn" onclick="setF('boss',this)">Боссы</button>
+      <button class="fbtn" onclick="setF('elite',this)">Элитки</button>
+    </div>
+    <input id="qIn" oninput="draw()" placeholder="🔍 Поиск...">
+  </div>
+  <div id="list"></div>
+</div>
+<script>
+const FB = "https://boss-timer-" + "60832-default-rtdb" + ".europe-west1.firebasedatabase.app";
+const RAW = "Древний Энт|Каталания|boss|88|88;Королева Крыс|Катакомбы 3|boss|125|125;Тёмный Шаман|Элгор|boss|205|205;Архон|Междуречье|boss|245|245;Эдвард|Особняк 2|boss|245|245;Зверомор|Мушрум|boss|245|245;Деструктор|Мара|boss|305|305;Гигантская Тортолла|Трогул|boss|305|305;Хьюго|Берега битв|boss|305|305;Баксбакуалануксивайе|Берега битв|boss|305|305;Денгур|Чертог|boss|305|305;Зибо|Север|boss|360|600;Пружинка|Макдар|boss|485|485;Воко|Обиталище|boss|605|605;Гоблин без головы|Сев. Кабук|elite|10|10;Король Мышей|Катакомбы 3|elite|20|20;Лякуша|Тадано|elite|20|20;Жужелица Тёмная|Шахты -3|elite|30|30;Золотой Скарабей (1 эт.)|Пирамида 1 эт.|elite|30|30;Золотой Скарабей (2 эт.)|Пирамида 2 эт.|elite|30|30;Тёмный Оракул|Пирамида 2|elite|60|60;Богатый Упырь (Кат)|Катакомбы|elite|70|70;Пещерный Волк|Торговый путь|elite|108|108;Королевская Терния|Элгор|elite|117|117;Богатый Упырь (Склеп)|Склепы|elite|120|120;Альфа Самец|Морра/Ямы/Ворлакс|elite|120|120;Королева Термитов|Шахты -1|elite|120|120;Золотой Таракан|Катакомбы 2|elite|120|120;Кабан Вожак|Триозёрье/Долина|elite|120|120;Королевский Паук|Подз. паутины|elite|120|120;Самка Жужа|Иллаир|elite|120|120;Слепоглаз|Крокос|elite|120|120;Мега Ирекс|Разлом|elite|120|120;Советник Остина|Разбойники|elite|120|120;Фараон|Пирамида 2|elite|120|120;Хозяин (1 эт.)|Особняк 1 эт.|elite|120|120;Хозяин (2 эт.)|Особняк 2 эт.|elite|120|120;Чёрная Вдова|Пещера Загров|elite|120|120;Пламярык|Прииск|elite|240|240";
+let user = localStorage.getItem("rq_u") || "", fMode = "all", soundOn = true, mobs = RAW.split(";").map((r,i)=>{let p=r.split("|");return{id:i+1,name:p[0],loc:p[1],type:p[2],min:+p[3],max:+p[4],killedAt:null,by:"",updAt:null}});
+let alerted = JSON.parse(localStorage.getItem("rq_alerted") || "{}");
+let audioCtx = null, bestVoice = null, activeUtterance = null;
+
+function pickBestVoice() {
+  if (!("speechSynthesis" in window)) return;
+  let voices = window.speechSynthesis.getVoices().filter(v => v.lang && v.lang.toLowerCase().includes("ru"));
+  if (!voices.length) return;
+  let prefs = ["google", "svetlana", "irina", "yandex", "milena", "katya", "alena", "natural"];
+  for (let p of prefs) {
+    let found = voices.find(v => v.name.toLowerCase().includes(p));
+    if (found) { bestVoice = found; return; }
+  }
+  bestVoice = voices[0];
+}
+if ("speechSynthesis" in window) {
+  pickBestVoice();
+  window.speechSynthesis.onvoiceschanged = pickBestVoice;
+}
+
+function getAudio() {
+  if (!audioCtx) {
+    let C = window.AudioContext || window.webkitAudioContext;
+    if (C) audioCtx = new C();
+  }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+
+function formatSpeech(str) {
+  return str
+    .replace(/\s*\([12]\s*эт\.\)/gi, "")
+    .replace(/\s*\(Кат\)/gi, "")
+    .replace(/\s*\(Склеп\)/gi, "")
+    .replace(/1\s*эт\./gi, ", первый этаж")
+    .replace(/2\s*эт\./gi, ", второй этаж")
+    .replace(/Сев\./gi, "Северный")
+    .replace(/Подз\./gi, "Подземелье")
+    .replace(/\//g, ", ");
+}
+
+function speakText(txt) {
+  if (!soundOn || !("speechSynthesis" in window)) return;
+  try {
+    let synth = window.speechSynthesis;
+    if (!bestVoice) pickBestVoice();
+    if (synth.speaking || synth.pending) synth.cancel();
+    if (synth.paused) synth.resume();
+
+    setTimeout(() => {
+      activeUtterance = new SpeechSynthesisUtterance(formatSpeech(txt));
+      if (bestVoice) activeUtterance.voice = bestVoice;
+      activeUtterance.lang = "ru-RU";
+      activeUtterance.rate = 0.96;
+      activeUtterance.pitch = 1.04;
+      activeUtterance.volume = 1.0;
+      activeUtterance.onend = () => { activeUtterance = null; };
+      activeUtterance.onerror = () => { activeUtterance = null; };
+      synth.speak(activeUtterance);
+    }, 60);
+  } catch(e) {}
+}
+
+function triggerAlert(type, mob) {
+  if (!soundOn) return;
+  let ctx = getAudio();
+  if (ctx) {
+    let notes = type === "5m" ? [587.33, 880, 587.33, 880] : [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+    let step = type === "5m" ? 0.22 : 0.16;
+    notes.forEach((f, i) => {
+      let o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
+      o1.type = "triangle"; o2.type = "sine";
+      o1.frequency.value = f; o2.frequency.value = f * 1.5;
+      let t0 = ctx.currentTime + i * step;
+      g.gain.setValueAtTime(0.01, t0);
+      g.gain.linearRampToValueAtTime(0.55, t0 + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + step + 0.28);
+      o1.connect(g); o2.connect(g); g.connect(ctx.destination);
+      o1.start(t0); o2.start(t0);
+      o1.stop(t0 + step + 0.29); o2.stop(t0 + step + 0.29);
+    });
+  }
+  if (mob) {
+    let kind = mob.type === "boss" ? "босса" : "элитки";
+    let msg = type === "5m"
+      ? `Через 5 минут респаун ${kind}: ${mob.name}, ${mob.loc}`
+      : `Респаун ${kind}: ${mob.name}, ${mob.loc}`;
+    setTimeout(() => speakText(msg), 1150);
+  }
+}
+
+function toggleSound() {
+  soundOn = !soundOn;
+  document.getElementById("sndBtn").textContent = soundOn ? "🔔 Звук: ВКЛ" : "🔕 Звук: ВЫКЛ";
+  if (soundOn) {
+    triggerAlert("resp", null);
+    setTimeout(() => speakText("Респаун элитки: Золотой Скарабей (1 эт.), Пирамида 1 эт."), 1150);
+  } else if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+}
+
+function markAlert(key) {
+  alerted[key] = 1;
+  try { localStorage.setItem("rq_alerted", JSON.stringify(alerted)); } catch(e) {}
+}
+
+async function isBanned(nick) {
+  try { let r = await fetch(FB + "/rq_banned/" + encodeURIComponent(nick.toLowerCase()) + ".json"); return !!(await r.json()); } catch(e) { return false; }
+}
+
+async function addLog(mobName, actionText) {
+  try {
+    let r = await fetch(FB + "/rq_logs.json");
+    let logs = await r.json();
+    if (!Array.isArray(logs)) logs = new Array();
+    logs.unshift({ t: Date.now(), u: user, m: mobName, a: actionText });
+    if (logs.length > 50) logs = logs.slice(0, 50);
+    await fetch(FB + "/rq_logs.json", { method: "PUT", body: JSON.stringify(logs) });
+  } catch(e) {}
+}
+
+async function toggleLog(show) {
+  let modal = document.getElementById("logModal");
+  modal.style.display = show ? "flex" : "none";
+  if (!show) return;
+  let box = document.getElementById("logBox");
+  box.innerHTML = "Загрузка...";
+  try {
+    let r = await fetch(FB + "/rq_logs.json");
+    let logs = await r.json();
+    if (!Array.isArray(logs) || !logs.length) { box.innerHTML = "<div style='color:#8b92a5'>Лог пока пуст</div>"; return; }
+    box.innerHTML = "";
+    logs.forEach(item => {
+      let row = document.createElement("div"); row.className = "log-row";
+      row.innerHTML = `<span><b style="color:#60a5fa">${item.u}</b> • <b>${item.m}</b> — ${item.a}</span><span style="color:#8b92a5;white-space:nowrap">${fmtDateClk(item.t)}</span>`;
+      box.appendChild(row);
+    });
+  } catch(e) { box.innerHTML = "Ошибка загрузки лога"; }
+}
+</script>
+<script>
+let editMobId = null;
+
+async function openEdit(id) {
+  let m = mobs.find(x => x.id === id);
+  if (!m || !m.killedAt) return;
+  editMobId = id;
+  document.getElementById("editTitle").textContent = "⚙️ " + m.name;
+  let d = new Date(m.killedAt);
+  document.getElementById("editTimeIn").value = pad(d.getHours()) + ":" + pad(d.getMinutes());
+  document.getElementById("editModal").style.display = "flex";
+  loadMobHistory(m.name);
+}
+
+function closeEdit() {
+  editMobId = null;
+  document.getElementById("editModal").style.display = "none";
+}
+
+async function loadMobHistory(mobName) {
+  let box = document.getElementById("mobLogBox");
+  box.innerHTML = "Загрузка...";
+  try {
+    let r = await fetch(FB + "/rq_logs.json");
+    let logs = await r.json();
+    let filtered = Array.isArray(logs) ? logs.filter(x => x.m === mobName) : [];
+    if (!filtered.length) { box.innerHTML = "<div style='color:#8b92a5'>Записей пока нет</div>"; return; }
+    box.innerHTML = "";
+    filtered.forEach(item => {
+      let row = document.createElement("div"); row.className = "log-row";
+      row.innerHTML = `<span><b style="color:#60a5fa">${item.u}</b> — ${item.a}</span><span style="color:#8b92a5">${fmtDateClk(item.t)}</span>`;
+      box.appendChild(row);
+    });
+  } catch(e) { box.innerHTML = "Ошибка загрузки"; }
+}
+
+function applyExactTime() {
+  let m = mobs.find(x => x.id === editMobId);
+  let val = document.getElementById("editTimeIn").value;
+  if (!m || !val) return;
+  let parts = val.split(":");
+  let d = new Date();
+  d.setHours(+parts[0], +parts[1], 0, 0);
+  if (d.getTime() > Date.now() + 60000) d.setDate(d.getDate() - 1);
+  m.killedAt = d.getTime();
+  m.updAt = Date.now();
+  m.by = user;
+  push();
+  addLog(m.name, `🕒 Убит в ${val}`);
+  draw();
+  closeEdit();
+}
+
+function shiftMob(mins) {
+  let m = mobs.find(x => x.id === editMobId);
+  if (!m || !m.killedAt) return;
+  m.killedAt += mins * 60000;
+  m.updAt = Date.now();
+  m.by = user;
+  let d = new Date(m.killedAt);
+  document.getElementById("editTimeIn").value = pad(d.getHours()) + ":" + pad(d.getMinutes());
+  push();
+  addLog(m.name, (mins > 0 ? `+${mins}м` : `${mins}м`) + ` (убит в ${fmtClk(m.killedAt)})`);
+  draw();
+  loadMobHistory(m.name);
+}
+
+function resetMobTimer() {
+  let m = mobs.find(x => x.id === editMobId);
+  if (!m) return;
+  m.killedAt = null;
+  m.updAt = null;
+  m.by = "";
+  push();
+  addLog(m.name, "⏹ Сброс таймера");
+  draw();
+  closeEdit();
+}
+
+async function login() {
+  let u = document.getElementById("uIn").value.trim(), p = document.getElementById("pIn").value.trim(), real = "rq2026", err = document.getElementById("err");
+  err.style.display = "none";
+  if (u.length < 2) return;
+  try { let r = await fetch(FB + "/rq_guild_pass.json"); let v = await r.json(); if (v) real = String(v); } catch(e){}
+  if (p !== real) { err.textContent = "Неверный пароль гильдии!"; err.style.display = "block"; return; }
+  if (await isBanned(u)) { err.textContent = "Доступ для этого ника закрыт!"; err.style.display = "block"; return; }
+  user = u; localStorage.setItem("rq_u", u);
+  fetch(FB + "/rq_members/" + encodeURIComponent(u) + ".json", {method:"PUT", body:JSON.stringify(Date.now())}).catch(()=>{});
+  getAudio();
+  start();
+}
+function logout() { localStorage.removeItem("rq_u"); location.reload(); }
+function start() {
+  document.getElementById("auth").style.display = "none";
+  document.getElementById("app").style.display = "block";
+  document.getElementById("uBadge").textContent = "👤 " + user;
+  document.addEventListener("click", getAudio, { once: true });
+  draw(); pull(); setInterval(pull, 5000); setInterval(draw, 1000);
+}
+async function pull() {
+  if (!user) return;
+  if (await isBanned(user)) { alert("Доступ в таймер гильдии закрыт."); return logout(); }
+  try {
+    let r = await fetch(FB + "/rq_guild_mobs.json"); let d = await r.json();
+    if (Array.isArray(d) && d.length) { mobs = d; document.getElementById("st").textContent = "Онлайн • ОК"; draw(); }
+    else if (d === null) push();
+  } catch(e) { document.getElementById("st").textContent = "Офлайн"; }
+}
+async function push() {
+  try { await fetch(FB + "/rq_guild_mobs.json", {method:"PUT", body:JSON.stringify(mobs)}); document.getElementById("st").textContent = "Сохранено"; } catch(e){}
+}
+function setF(m, b) { fMode = m; document.querySelectorAll(".fbtn").forEach(x=>x.classList.remove("active")); b.classList.add("active"); draw(); }
+const pad = n => n < 10 ? "0"+n : n;
+const fmt = ms => { if(ms<0)ms=0; let s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sc=s%60; return h>0?`${h}ч ${pad(m)}м ${pad(sc)}с`:`${pad(m)}м ${pad(sc)}с`; };
+const fmtHM = mins => { let h=Math.floor(mins/60),m=mins%60; return h===0?`${m}м`:(m>0?`${h}ч ${m}м`:`${h}ч`); };
+const fmtClk = ts => { let d=new Date(ts); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const fmtDateClk = ts => { let d=new Date(ts); return `${pad(d.getDate())}.${pad(d.getMonth()+1)} в ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+
+function draw() {
+  let now = Date.now(), q = document.getElementById("qIn").value.toLowerCase(), box = document.getElementById("list");
+  box.innerHTML = "";
+
+  let latest = null, hotMob = null;
+  mobs.forEach(m => {
+    let t = m.updAt || m.killedAt;
+    if (t && m.by && (!latest || t > latest.t)) latest = { by: m.by, t: t, name: m.name };
+  });
+  let luEl = document.getElementById("lastUpd");
+  if (latest) {
+    luEl.style.display = "inline-block";
+    luEl.textContent = `🕒 Обновил: ${latest.by} (${latest.name}, ${fmtDateClk(latest.t)})`;
+  } else {
+    luEl.style.display = "none";
+  }
+
+  let list = mobs.map(m => {
+    let kd = m.min===m.max ? fmtHM(m.min) : `${fmtHM(m.min)} – ${fmtHM(m.max)}`;
+    if (!m.killedAt) return {m, kd, st:"idle", pr:4, srt:9e12, txt:kd, pct:0};
+    let t1 = m.killedAt + m.min*60000, t2 = m.killedAt + m.max*60000;
+    let key5 = m.id + "_5m_" + m.killedAt;
+    let keyR = m.id + "_rp_" + m.killedAt;
+
+    if (now < t1) {
+      let left = t1 - now;
+      if (left <= 300000 && !alerted[key5]) { markAlert(key5); triggerAlert("5m", m); }
+      return {m, kd, st:"wait", pr:2, srt:left, txt:`⏳ ${fmt(left)} (в ${fmtClk(t1)})`, pct:((m.min*60000-left)/(m.min*60000))*100};
+    }
+    if (now <= t2) {
+      if (!hotMob) hotMob = m.name;
+      if (!alerted[keyR]) { markAlert(keyR); triggerAlert("resp", m); }
+      return {m, kd, st:"window", pr:1, srt:t2-now, txt:m.min===m.max?"🔥 РЕСП!":`🔥 ОКНО ${fmt(t2-now)} (до ${fmtClk(t2)})`, pct:100};
+    }
+    if (now - t2 <= 180000 && !hotMob) hotMob = m.name;
+    if (now - t2 <= 60000 && !alerted[keyR]) { markAlert(keyR); triggerAlert("resp", m); }
+    return {m, kd, st:"over", pr:0, srt:-(now-t2), txt:"🚨 +"+fmt(now-t2), pct:100};
+  }).filter(x => {
+    if (q && !x.m.name.toLowerCase().includes(q) && !x.m.loc.toLowerCase().includes(q)) return false;
+    if (fMode==="act") return x.st!=="idle";
+    if (fMode==="win") return x.st==="window"||x.st==="over";
+    if (fMode==="boss"||fMode==="elite") return x.m.type===fMode;
+    return true;
+  }).sort((a,b) => a.pr!==b.pr ? a.pr-b.pr : (a.pr===4 ? a.m.id-b.m.id : a.srt-b.srt));
+
+  if (hotMob && Math.floor(now / 1000) % 2 === 0) {
+    document.title = "🔥 РЕСП: " + hotMob + "!";
+  } else {
+    document.title = "Royal Quest — Таймер Гильдии";
+  }
+
+  list.forEach(x => {
+    let d = document.createElement("div"); d.className = "card st-" + x.st;
+    let updTime = x.m.updAt || x.m.killedAt;
+    let whoInfo = (x.st !== "idle" && x.m.by) ? ` • Обновил: <b style="color:#cbd5e1">${x.m.by}</b> (${fmtClk(updTime)})` : "";
+    d.innerHTML = `<div><b>${x.m.name}</b> <small style="color:#8b92a5">(${x.m.loc})</small><div style="font-size:12px;color:#8b92a5">КД: ${x.kd}${whoInfo}</div></div><div><b>${x.txt}</b><div class="track"><div class="fill" style="width:${x.pct}%"></div></div></div>`;
+    let ac = document.createElement("div"); ac.className = "actions";
+    let bk = document.createElement("button"); bk.className = "kill"; bk.textContent = "⚔️ Убит";
+    bk.onclick = () => { let t = Date.now(); x.m.killedAt = t; x.m.updAt = t; x.m.by = user; push(); addLog(x.m.name, `⚔️ Убит в ${fmtClk(t)}`); draw(); };
+    ac.appendChild(bk);
+    if (x.st !== "idle") {
+      let be = document.createElement("button"); be.textContent = "⚙️ Правка";
+      be.onclick = () => openEdit(x.m.id);
+      ac.appendChild(be);
+    }
+    d.appendChild(ac); box.appendChild(d);
+  });
+}
+if (user) start();
+</script>
+</body>
+</html>
