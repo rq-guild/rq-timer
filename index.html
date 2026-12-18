@@ -2,458 +2,227 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Royal Quest — Таймер Гильдии</title>
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Royal Quest: Вестник Боссов</title>
 <style>
-body{background:linear-gradient(rgba(12,14,18,.80),rgba(12,14,18,.88)),url('Krokodil RQ bg.jpg') center/cover fixed no-repeat;color:#e6e8ec;font-family:sans-serif;padding:15px;max-width:950px;margin:0 auto;min-height:100vh}
+*,*::before,*::after{box-sizing:border-box}
+body{background:#0c0e12;color:#e6e8ec;font-family:sans-serif;padding:15px;max-width:950px;margin:0 auto;min-height:100vh;position:relative;overflow-x:hidden}
+#bgLayer{position:fixed;inset:-3%;background:url('Krokodil%20RQ%20bg.jpg') center/cover no-repeat;z-index:-3;pointer-events:none;will-change:transform;animation:bgBreathe 18s ease-in-out infinite alternate}
+#bgGlow{position:fixed;inset:0;z-index:-2;pointer-events:none;background:radial-gradient(circle at 18% 85%,rgba(249,115,22,.22),transparent 46%),radial-gradient(circle at 82% 20%,rgba(239,68,68,.16),transparent 44%),linear-gradient(rgba(12,14,18,.78),rgba(12,14,18,.88));animation:fireFlicker 5.5s ease-in-out infinite alternate}
+#embers{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+@keyframes bgBreathe{0%{transform:scale(1) translate3d(0,0,0)}100%{transform:scale(1.055) translate3d(-1%,-.8%,0)}}
+@keyframes fireFlicker{0%{opacity:.88}45%{opacity:1}70%{opacity:.92}100%{opacity:.98}}
+@media(prefers-reduced-motion:reduce){#bgLayer,#bgGlow{animation:none}}
 header,.toolbar,.filters,.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 header,.toolbar{justify-content:space-between;margin-bottom:12px}
 button{background:#282d37;color:#fff;border:1px solid #383e4c;padding:6px 10px;border-radius:6px;cursor:pointer;font-weight:600}
+button:hover{opacity:.92}
+button:disabled{opacity:.55;cursor:wait}
 button.active,button.primary{background:#3b82f6;border-color:#3b82f6}
 button.kill{background:#10b981;border-color:#10b981}
 button.danger{background:rgba(239,68,68,.18);color:#f87171;border-color:#ef4444}
-input{background:rgba(18,20,24,.9);border:1px solid #2c313c;color:#fff;padding:8px 10px;border-radius:6px}
-.card{background:rgba(28,31,38,.90);backdrop-filter:blur(4px);border:1px solid #2c313c;border-left:5px solid #383e4c;border-radius:8px;padding:10px;margin-bottom:7px;display:grid;grid-template-columns:2fr 2fr auto;gap:10px;align-items:center}
-.st-wait{border-left-color:#3b82f6}.st-window{border-left-color:#f59e0b;background:rgba(38,33,24,.94)}.st-over{border-left-color:#ef4444;background:rgba(41,25,28,.94)}
+input{background:rgba(18,20,24,.9);border:1px solid #2c313c;color:#fff;padding:8px 10px;border-radius:6px;font:inherit}
+.card{background:rgba(28,31,38,.88);backdrop-filter:blur(4px);border:1px solid #2c313c;border-left:5px solid #383e4c;border-radius:8px;padding:10px;margin-bottom:7px;display:grid;grid-template-columns:2fr 2fr auto;gap:10px;align-items:center}
+@media(max-width:680px){.card{grid-template-columns:1fr}}
+.st-wait{border-left-color:#3b82f6}
+.st-window{border-left-color:#f59e0b;background:rgba(38,33,24,.92)}
+.st-over{border-left-color:#ef4444;background:rgba(41,25,28,.92)}
 .track{width:100%;height:6px;background:#121418;border-radius:5px;overflow:hidden;margin-top:4px}
-.fill{height:100%;background:#3b82f6}.st-window .fill{background:#f59e0b}.st-over .fill{background:#ef4444;width:100%!important}
-.overlay{position:fixed;inset:0;background:linear-gradient(rgba(10,12,16,.55),rgba(10,12,16,.78)),url('Royal Quest bg.jpg') center/cover no-repeat;display:flex;align-items:center;justify-content:center;z-index:9}
-.box{background:rgba(22,26,34,.86);backdrop-filter:blur(8px);border:1px solid rgba(96,165,250,.45);box-shadow:0 15px 40px rgba(0,0,0,.85);padding:26px;border-radius:14px;display:flex;flex-direction:column;gap:12px;width:320px;text-align:center}
+.fill{height:100%;background:#3b82f6;transition:width .35s linear}
+.st-window .fill{background:#f59e0b}
+.st-over .fill{background:#ef4444;width:100%!important}
+.overlay{position:fixed;inset:0;background:linear-gradient(rgba(10,12,16,.55),rgba(10,12,16,.78)),url('Royal%20Quest%20bg.jpg') center/cover no-repeat;display:flex;align-items:center;justify-content:center;z-index:9;padding:15px}
+.box{background:rgba(22,26,34,.86);backdrop-filter:blur(8px);border:1px solid rgba(96,165,250,.45);box-shadow:0 15px 40px rgba(0,0,0,.85);padding:26px;border-radius:14px;display:flex;flex-direction:column;gap:12px;width:100%;max-width:320px;text-align:center}
 .box input{background:rgba(12,15,20,.92);text-align:center}
 .box button{padding:9px;font-size:15px}
 .upd-badge{font-size:12px;background:rgba(59,130,246,.16);border:1px solid rgba(59,130,246,.35);color:#93c5fd;padding:3px 8px;border-radius:6px}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;z-index:20;padding:15px}
-.modal-card{background:#1c1f26;border:1px solid #383e4c;border-radius:12px;width:100%;max-width:480px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.78);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:20;padding:15px}
+.modal-card{background:#1c1f26;border:1px solid #383e4c;border-radius:12px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
 .log-list{max-height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
 .log-row{background:#121418;border:1px solid #2c313c;padding:7px 10px;border-radius:6px;font-size:13px;display:flex;justify-content:space-between;gap:8px}
 .help-item{background:#121418;border:1px solid #2c313c;padding:9px 11px;border-radius:7px;font-size:13px;line-height:1.45;color:#cbd5e1}
 .help-item b{color:#60a5fa}
 .edit-box{background:#121418;border:1px solid #2c313c;padding:10px;border-radius:8px;display:flex;flex-direction:column;gap:8px}
+.muted{color:#8b92a5;font-size:12px}
+.status-txt{font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
-
+<div id="bgLayer" aria-hidden="true"></div>
+<div id="bgGlow" aria-hidden="true"></div>
+<canvas id="embers" aria-hidden="true"></canvas>
 <div class="overlay" id="auth">
   <div class="box">
     <div style="font-size:12px;color:#60a5fa;font-weight:700;letter-spacing:1.2px;text-transform:uppercase">Royal Quest</div>
-    <h3 style="margin:0;font-size:20px">⚔️ Страж Респа</h3>
-    <input id="uIn" placeholder="Твой игровой ник">
-    <input id="pIn" type="password" placeholder="Пароль гильдии" onkeydown="if(event.key==='Enter')login()">
-    <div id="err" style="color:#f87171;font-size:13px;display:none">Неверный пароль или доступ закрыт!</div>
-    <button class="primary" onclick="login()">Войти в таймер</button>
+    <h3 style="margin:0;font-size:20px">⚔️ Вестник Боссов</h3>
+    <input id="uIn" placeholder="Твой игровой ник" maxlength="24" autocomplete="username" onkeydown="if(event.key==='Enter')$('pIn').focus()">
+    <input id="pIn" type="password" placeholder="Пароль гильдии" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
+    <div id="err" style="color:#f87171;font-size:13px;display:none"></div>
+    <button type="button" id="loginBtn" class="primary" onclick="login()">Войти в таймер</button>
   </div>
 </div>
-
 <div class="modal" id="logModal" onclick="if(event.target===this)toggleLog(false)">
   <div class="modal-card">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <b>📜 Общая история респов (последние 50)</b>
-      <button onclick="toggleLog(false)">✕</button>
-    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center"><b>📜 Общая история респов (последние 50)</b><button type="button" onclick="toggleLog(false)">✕</button></div>
     <div class="log-list" id="logBox">Загрузка...</div>
   </div>
 </div>
-
 <div class="modal" id="editModal" onclick="if(event.target===this)closeEdit()">
   <div class="modal-card">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <b id="editTitle">⚙️ Настройка времени</b>
-      <button onclick="closeEdit()">✕</button>
-    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center"><b id="editTitle">⚙️ Настройка времени</b><button type="button" onclick="closeEdit()">✕</button></div>
     <div class="edit-box">
-      <div style="font-size:12px;color:#8b92a5">Указать точное время убийства (по твоим часам):</div>
-      <div style="display:flex;gap:8px;align-items:center">
-        <input id="editTimeIn" type="time" style="flex:1;font-size:15px">
-        <button class="primary" onclick="applyExactTime()">Применить</button>
-      </div>
-      <div style="font-size:12px;color:#8b92a5;margin-top:4px">Быстрый сдвиг времени:</div>
-      <div style="display:flex;gap:6px">
-        <button style="flex:1" onclick="shiftMob(-5)">-5м</button>
-        <button style="flex:1" onclick="shiftMob(-1)">-1м</button>
-        <button style="flex:1" onclick="shiftMob(1)">+1м</button>
-        <button style="flex:1" onclick="shiftMob(5)">+5м</button>
-      </div>
-      <button class="danger" style="margin-top:4px" onclick="resetMobTimer()">⏹ Сбросить таймер</button>
+      <div class="muted">Точное время убийства (по твоим часам):</div>
+      <div style="display:flex;gap:8px;align-items:center"><input id="editTimeIn" type="time" step="1" style="flex:1;font-size:15px"><button type="button" class="primary edit-act" onclick="applyExactTime()">Применить</button></div>
+      <div class="muted" style="margin-top:4px">Быстрый сдвиг времени:</div>
+      <div style="display:flex;gap:6px"><button type="button" class="edit-act" style="flex:1" onclick="shiftMob(-5)">назад 5м</button><button type="button" class="edit-act" style="flex:1" onclick="shiftMob(-1)">назад 1м</button><button type="button" class="edit-act" style="flex:1" onclick="shiftMob(1)">вперед 1м</button><button type="button" class="edit-act" style="flex:1" onclick="shiftMob(5)">вперед 5м</button></div>
+      <button type="button" class="danger edit-act" style="margin-top:4px" onclick="resetMobTimer()">⏹ Сбросить таймер</button>
     </div>
-    <div style="font-size:12px;color:#8b92a5">📜 История правок по этому мобу:</div>
+    <div class="muted">📜 История правок по этому мобу:</div>
     <div class="log-list" id="mobLogBox" style="max-height:150px">Загрузка...</div>
   </div>
 </div>
-
-<div class="modal" id="helpModal" onclick="if(event.target===this)document.getElementById('helpModal').style.display='none'">
+<div class="modal" id="helpModal" onclick="if(event.target===this)toggleHelp(false)">
   <div class="modal-card">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <b>❓ Как пользоваться таймером гильдии</b>
-      <button onclick="document.getElementById('helpModal').style.display='none'">✕</button>
-    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center"><b>❓ Как пользоваться таймером гильдии</b><button type="button" onclick="toggleHelp(false)">✕</button></div>
     <div class="log-list" style="max-height:400px">
-      <div class="help-item"><b>1. Отметка убийства («⚔️ Убит»):</b> Сразу после убийства босса или элитки нажми зеленую кнопку. Таймер запустится у всей гильдии в реальном времени, а рядом запишется твой ник и точное время.</div>
-      <div class="help-item"><b>2. Настройка времени и история моба («⚙️ Правка»):</b> Нажми на эту кнопку у активного моба, чтобы:<br>• Вписать точное время убийства и нажать <b>«Применить»</b>.<br>• Быстро сдвинуть таймер кнопками <b>-5м / -1м / +1м / +5м</b>.<br>• Полностью сбросить отсчет кнопкой <b>«⏹ Сбросить таймер»</b>.<br>• Посмотреть историю правок именно по этому боссу внизу окна.</div>
-      <div class="help-item"><b>3. Разные часовые пояса:</b> Таймер автоматически подстраивается под твой часовой пояс — каждый видит время респа по своим местным часам, а обратный отсчет у всех идет одинаково. Если вписываешь время вручную в <b>«⚙️ Правка»</b> — указывай именно <b>своё местное время</b>, система сама пересчитает его для остальных.</div>
-      <div class="help-item"><b>4. Цвета полосок:</b><br>• <span style="color:#60a5fa">Синяя</span> — идет отсчет до респа (видно оставшееся время и точный час появления).<br>• <span style="color:#f59e0b">Оранжевая (Окно / Респ)</span> — моб уже должен появиться, пора проверять точку!<br>• <span style="color:#f87171">Красная</span> — время респа прошло, срочно проверьте локацию.</div>
-      <div class="help-item"><b>5. Горн и голосовой диктор («🔔 Звук»):</b> За 5 минут до респа и в момент появления моба сработает приятный громкий сигнал, диктор назовет имя, этаж и локацию, а вкладка браузера начнет мигать. Нажми кнопку звука один раз при входе для проверки.</div>
-      <div class="help-item"><b>6. Общий журнал («📜 Лог»):</b> Показывает последние 50 действий всех согильдийцев — всегда видно, кто, кого и во сколько отметил или поправил.</div>
+      <div class="help-item"><b>1. Отметка убийства («⚔️ Убит»):</b> сразу после убийства босса или элитки нажми зеленую кнопку. Таймер запустится у всей гильдии в реальном времени, а рядом запишется твой ник и точное время.</div>
+      <div class="help-item"><b>2. Настройка времени и история моба («⚙️ Правка»):</b> нажми на эту кнопку у активного моба, чтобы вписать точное время убийства и нажать <b>«Применить»</b>, сдвинуть таймер кнопками <b>назад 5м / назад 1м / вперед 1м / вперед 5м</b>, полностью сбросить отсчет кнопкой <b>«⏹ Сбросить таймер»</b> или посмотреть историю правок по этому боссу внизу окна.</div>
+      <div class="help-item"><b>3. Разные часовые пояса:</b> таймер сам подстраивается под твой часовой пояс. Каждый видит время респа по своим местным часам, а обратный отсчет у всех идет одинаково. Если вписываешь время вручную в <b>«⚙️ Правка»</b>, указывай именно <b>свое местное время</b>, система сама пересчитает его для остальных.</div>
+      <div class="help-item"><b>4. Цвета полосок:</b> <span style="color:#60a5fa">синяя</span> означает, что идет отсчет до респа; <span style="color:#f59e0b">оранжевая</span> означает окно или респ, пора проверять точку; <span style="color:#f87171">красная</span> означает, что время респа прошло и нужно срочно проверить локацию.</div>
+      <div class="help-item"><b>5. Горн и голосовой диктор («🔔 Звук»):</b> за 5 минут до респа и в момент появления моба сработает громкий сигнал, диктор назовет имя, этаж и локацию, а вкладка браузера начнет мигать. Нажми кнопку звука один раз при входе для проверки.</div>
+      <div class="help-item"><b>6. Общий журнал («📜 Лог»):</b> показывает последние 50 действий всех согильдийцев. Всегда видно, кто, кого и во сколько отметил или поправил.</div>
     </div>
   </div>
 </div>
-
-<div id="app" style="display:none">
-  <header>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-      <b>⚔️ Страж Респа</b>
-      <span id="st" style="font-size:12px;color:#60a5fa">Синхр...</span>
-      <span id="lastUpd" class="upd-badge" style="display:none"></span>
-    </div>
-    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-      <span id="uBadge" style="color:#10b981;font-weight:bold;margin-right:4px"></span>
-      <button id="sndBtn" onclick="toggleSound()">🔔 Звук: ВКЛ</button>
-      <button onclick="toggleLog(true)">📜 Лог</button>
-      <button onclick="logout()">Выйти</button>
-    </div>
-  </header>
-  <div class="toolbar">
-    <div class="filters">
-      <button class="fbtn active" onclick="setF('all',this)">Все</button>
-      <button class="fbtn" onclick="setF('act',this)">Активные</button>
-      <button class="fbtn" onclick="document.getElementById('helpModal').style.display='flex'">❓ Помощь</button>
-      <button class="fbtn" onclick="setF('boss',this)">Боссы</button>
-      <button class="fbtn" onclick="setF('elite',this)">Элитки</button>
-    </div>
-    <input id="qIn" oninput="draw()" placeholder="🔍 Поиск...">
-  </div>
-  <div id="list"></div>
-</div>
+<div id="app" style="display:none"></div>
 <script>
-const FB = "https://boss-timer-" + "60832-default-rtdb" + ".europe-west1.firebasedatabase.app";
-const RAW = "Древний Энт|Каталания|boss|88|88;Королева Крыс|Катакомбы 3|boss|125|125;Тёмный Шаман|Элгор|boss|205|205;Архон|Междуречье|boss|245|245;Эдвард|Особняк 2|boss|245|245;Зверомор|Мушрум|boss|245|245;Деструктор|Мара|boss|305|305;Гигантская Тортолла|Трогул|boss|305|305;Хьюго|Берега битв|boss|305|305;Баксбакуалануксивайе|Берега битв|boss|305|305;Денгур|Чертог|boss|305|305;Зибо|Север|boss|360|600;Пружинка|Макдар|boss|485|485;Воко|Обиталище|boss|605|605;Гоблин без головы|Сев. Кабук|elite|10|10;Король Мышей|Катакомбы 3|elite|20|20;Лякуша|Тадано|elite|20|20;Жужелица Тёмная|Шахты -3|elite|30|30;Золотой Скарабей (1 эт.)|Пирамида 1 эт.|elite|30|30;Золотой Скарабей (2 эт.)|Пирамида 2 эт.|elite|30|30;Тёмный Оракул|Пирамида 2|elite|60|60;Богатый Упырь (Кат)|Катакомбы|elite|70|70;Пещерный Волк|Торговый путь|elite|108|108;Королевская Терния|Элгор|elite|117|117;Богатый Упырь (Склеп)|Склепы|elite|120|120;Альфа Самец|Морра/Ямы/Ворлакс|elite|120|120;Королева Термитов|Шахты -1|elite|120|120;Золотой Таракан|Катакомбы 2|elite|120|120;Кабан Вожак|Триозёрье/Долина|elite|120|120;Королевский Паук|Подз. паутины|elite|120|120;Самка Жужа|Иллаир|elite|120|120;Слепоглаз|Крокос|elite|120|120;Мега Ирекс|Разлом|elite|120|120;Советник Остина|Разбойники|elite|120|120;Фараон|Пирамида 2|elite|120|120;Хозяин (1 эт.)|Особняк 1 эт.|elite|120|120;Хозяин (2 эт.)|Особняк 2 эт.|elite|120|120;Чёрная Вдова|Пещера Загров|elite|120|120;Пламярык|Прииск|elite|240|240";
-let user = localStorage.getItem("rq_u") || "", fMode = "all", soundOn = true, mobs = RAW.split(";").map((r,i)=>{let p=r.split("|");return{id:i+1,name:p[0],loc:p[1],type:p[2],min:+p[3],max:+p[4],killedAt:null,by:"",updAt:null}});
-let alerted = JSON.parse(localStorage.getItem("rq_alerted") || "{}");
-let audioCtx = null, bestVoice = null, activeUtterance = null;
-
-function pickBestVoice() {
-  if (!("speechSynthesis" in window)) return;
-  let voices = window.speechSynthesis.getVoices().filter(v => v.lang && v.lang.toLowerCase().includes("ru"));
-  if (!voices.length) return;
-  let prefs = ["google", "svetlana", "irina", "yandex", "milena", "katya", "alena", "natural"];
-  for (let p of prefs) {
-    let found = voices.find(v => v.name.toLowerCase().includes(p));
-    if (found) { bestVoice = found; return; }
-  }
-  bestVoice = voices[0];
-}
-if ("speechSynthesis" in window) {
-  pickBestVoice();
-  window.speechSynthesis.onvoiceschanged = pickBestVoice;
-}
-
-function getAudio() {
-  if (!audioCtx) {
-    let C = window.AudioContext || window.webkitAudioContext;
-    if (C) audioCtx = new C();
-  }
-  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
-  return audioCtx;
-}
-
-function formatSpeech(str) {
-  return str
-    .replace(/\s*\([12]\s*эт\.\)/gi, "")
-    .replace(/\s*\(Кат\)/gi, "")
-    .replace(/\s*\(Склеп\)/gi, "")
-    .replace(/1\s*эт\./gi, ", первый этаж")
-    .replace(/2\s*эт\./gi, ", второй этаж")
-    .replace(/Сев\./gi, "Северный")
-    .replace(/Подз\./gi, "Подземелье")
-    .replace(/\//g, ", ");
-}
-
-function speakText(txt) {
-  if (!soundOn || !("speechSynthesis" in window)) return;
-  try {
-    let synth = window.speechSynthesis;
-    if (!bestVoice) pickBestVoice();
-    if (synth.speaking || synth.pending) synth.cancel();
-    if (synth.paused) synth.resume();
-
-    setTimeout(() => {
-      activeUtterance = new SpeechSynthesisUtterance(formatSpeech(txt));
-      if (bestVoice) activeUtterance.voice = bestVoice;
-      activeUtterance.lang = "ru-RU";
-      activeUtterance.rate = 0.96;
-      activeUtterance.pitch = 1.04;
-      activeUtterance.volume = 1.0;
-      activeUtterance.onend = () => { activeUtterance = null; };
-      activeUtterance.onerror = () => { activeUtterance = null; };
-      synth.speak(activeUtterance);
-    }, 60);
-  } catch(e) {}
-}
-
-function triggerAlert(type, mob) {
-  if (!soundOn) return;
-  let ctx = getAudio();
-  if (ctx) {
-    let notes = type === "5m" ? [587.33, 880, 587.33, 880] : [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
-    let step = type === "5m" ? 0.22 : 0.16;
-    notes.forEach((f, i) => {
-      let o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
-      o1.type = "triangle"; o2.type = "sine";
-      o1.frequency.value = f; o2.frequency.value = f * 1.5;
-      let t0 = ctx.currentTime + i * step;
-      g.gain.setValueAtTime(0.01, t0);
-      g.gain.linearRampToValueAtTime(0.55, t0 + 0.03);
-      g.gain.exponentialRampToValueAtTime(0.001, t0 + step + 0.28);
-      o1.connect(g); o2.connect(g); g.connect(ctx.destination);
-      o1.start(t0); o2.start(t0);
-      o1.stop(t0 + step + 0.29); o2.stop(t0 + step + 0.29);
-    });
-  }
-  if (mob) {
-    let kind = mob.type === "boss" ? "босса" : "элитки";
-    let msg = type === "5m"
-      ? `Через 5 минут респаун ${kind}: ${mob.name}, ${mob.loc}`
-      : `Респаун ${kind}: ${mob.name}, ${mob.loc}`;
-    setTimeout(() => speakText(msg), 1150);
-  }
-}
-
-function toggleSound() {
-  soundOn = !soundOn;
-  document.getElementById("sndBtn").textContent = soundOn ? "🔔 Звук: ВКЛ" : "🔕 Звук: ВЫКЛ";
-  if (soundOn) {
-    triggerAlert("resp", null);
-    setTimeout(() => speakText("Респаун элитки: Золотой Скарабей (1 эт.), Пирамида 1 эт."), 1150);
-  } else if ("speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
-  }
-}
-
-function markAlert(key) {
-  alerted[key] = 1;
-  try { localStorage.setItem("rq_alerted", JSON.stringify(alerted)); } catch(e) {}
-}
-
-async function isBanned(nick) {
-  try { let r = await fetch(FB + "/rq_banned/" + encodeURIComponent(nick.toLowerCase()) + ".json"); return !!(await r.json()); } catch(e) { return false; }
-}
-
-async function addLog(mobName, actionText) {
-  try {
-    let r = await fetch(FB + "/rq_logs.json");
-    let logs = await r.json();
-    if (!Array.isArray(logs)) logs = new Array();
-    logs.unshift({ t: Date.now(), u: user, m: mobName, a: actionText });
-    if (logs.length > 50) logs = logs.slice(0, 50);
-    await fetch(FB + "/rq_logs.json", { method: "PUT", body: JSON.stringify(logs) });
-  } catch(e) {}
-}
-
-async function toggleLog(show) {
-  let modal = document.getElementById("logModal");
-  modal.style.display = show ? "flex" : "none";
-  if (!show) return;
-  let box = document.getElementById("logBox");
-  box.innerHTML = "Загрузка...";
-  try {
-    let r = await fetch(FB + "/rq_logs.json");
-    let logs = await r.json();
-    if (!Array.isArray(logs) || !logs.length) { box.innerHTML = "<div style='color:#8b92a5'>Лог пока пуст</div>"; return; }
-    box.innerHTML = "";
-    logs.forEach(item => {
-      let row = document.createElement("div"); row.className = "log-row";
-      row.innerHTML = `<span><b style="color:#60a5fa">${item.u}</b> • <b>${item.m}</b> — ${item.a}</span><span style="color:#8b92a5;white-space:nowrap">${fmtDateClk(item.t)}</span>`;
-      box.appendChild(row);
-    });
-  } catch(e) { box.innerHTML = "Ошибка загрузки лога"; }
-}
-</script>
-<script>
-let editMobId = null;
-
-async function openEdit(id) {
-  let m = mobs.find(x => x.id === id);
-  if (!m || !m.killedAt) return;
-  editMobId = id;
-  document.getElementById("editTitle").textContent = "⚙️ " + m.name;
-  let d = new Date(m.killedAt);
-  document.getElementById("editTimeIn").value = pad(d.getHours()) + ":" + pad(d.getMinutes());
-  document.getElementById("editModal").style.display = "flex";
-  loadMobHistory(m.name);
-}
-
-function closeEdit() {
-  editMobId = null;
-  document.getElementById("editModal").style.display = "none";
-}
-
-async function loadMobHistory(mobName) {
-  let box = document.getElementById("mobLogBox");
-  box.innerHTML = "Загрузка...";
-  try {
-    let r = await fetch(FB + "/rq_logs.json");
-    let logs = await r.json();
-    let filtered = Array.isArray(logs) ? logs.filter(x => x.m === mobName) : [];
-    if (!filtered.length) { box.innerHTML = "<div style='color:#8b92a5'>Записей пока нет</div>"; return; }
-    box.innerHTML = "";
-    filtered.forEach(item => {
-      let row = document.createElement("div"); row.className = "log-row";
-      row.innerHTML = `<span><b style="color:#60a5fa">${item.u}</b> — ${item.a}</span><span style="color:#8b92a5">${fmtDateClk(item.t)}</span>`;
-      box.appendChild(row);
-    });
-  } catch(e) { box.innerHTML = "Ошибка загрузки"; }
-}
-
-function applyExactTime() {
-  let m = mobs.find(x => x.id === editMobId);
-  let val = document.getElementById("editTimeIn").value;
-  if (!m || !val) return;
-  let parts = val.split(":");
-  let d = new Date();
-  d.setHours(+parts[0], +parts[1], 0, 0);
-  if (d.getTime() > Date.now() + 60000) d.setDate(d.getDate() - 1);
-  m.killedAt = d.getTime();
-  m.updAt = Date.now();
-  m.by = user;
-  push();
-  addLog(m.name, `🕒 Убит в ${val}`);
-  draw();
-  closeEdit();
-}
-
-function shiftMob(mins) {
-  let m = mobs.find(x => x.id === editMobId);
-  if (!m || !m.killedAt) return;
-  m.killedAt += mins * 60000;
-  m.updAt = Date.now();
-  m.by = user;
-  let d = new Date(m.killedAt);
-  document.getElementById("editTimeIn").value = pad(d.getHours()) + ":" + pad(d.getMinutes());
-  push();
-  addLog(m.name, (mins > 0 ? `+${mins}м` : `${mins}м`) + ` (убит в ${fmtClk(m.killedAt)})`);
-  draw();
-  loadMobHistory(m.name);
-}
-
-function resetMobTimer() {
-  let m = mobs.find(x => x.id === editMobId);
-  if (!m) return;
-  m.killedAt = null;
-  m.updAt = null;
-  m.by = "";
-  push();
-  addLog(m.name, "⏹ Сброс таймера");
-  draw();
-  closeEdit();
-}
-
-async function login() {
-  let u = document.getElementById("uIn").value.trim(), p = document.getElementById("pIn").value.trim(), real = "rq2026", err = document.getElementById("err");
-  err.style.display = "none";
-  if (u.length < 2) return;
-  try { let r = await fetch(FB + "/rq_guild_pass.json"); let v = await r.json(); if (v) real = String(v); } catch(e){}
-  if (p !== real) { err.textContent = "Неверный пароль гильдии!"; err.style.display = "block"; return; }
-  if (await isBanned(u)) { err.textContent = "Доступ для этого ника закрыт!"; err.style.display = "block"; return; }
-  user = u; localStorage.setItem("rq_u", u);
-  fetch(FB + "/rq_members/" + encodeURIComponent(u) + ".json", {method:"PUT", body:JSON.stringify(Date.now())}).catch(()=>{});
-  getAudio();
-  start();
-}
-function logout() { localStorage.removeItem("rq_u"); location.reload(); }
-function start() {
-  document.getElementById("auth").style.display = "none";
-  document.getElementById("app").style.display = "block";
-  document.getElementById("uBadge").textContent = "👤 " + user;
-  document.addEventListener("click", getAudio, { once: true });
-  draw(); pull(); setInterval(pull, 5000); setInterval(draw, 1000);
-}
-async function pull() {
-  if (!user) return;
-  if (await isBanned(user)) { alert("Доступ в таймер гильдии закрыт."); return logout(); }
-  try {
-    let r = await fetch(FB + "/rq_guild_mobs.json"); let d = await r.json();
-    if (Array.isArray(d) && d.length) { mobs = d; document.getElementById("st").textContent = "Онлайн • ОК"; draw(); }
-    else if (d === null) push();
-  } catch(e) { document.getElementById("st").textContent = "Офлайн"; }
-}
-async function push() {
-  try { await fetch(FB + "/rq_guild_mobs.json", {method:"PUT", body:JSON.stringify(mobs)}); document.getElementById("st").textContent = "Сохранено"; } catch(e){}
-}
-function setF(m, b) { fMode = m; document.querySelectorAll(".fbtn").forEach(x=>x.classList.remove("active")); b.classList.add("active"); draw(); }
-const pad = n => n < 10 ? "0"+n : n;
-const fmt = ms => { if(ms<0)ms=0; let s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sc=s%60; return h>0?`${h}ч ${pad(m)}м ${pad(sc)}с`:`${pad(m)}м ${pad(sc)}с`; };
-const fmtHM = mins => { let h=Math.floor(mins/60),m=mins%60; return h===0?`${m}м`:(m>0?`${h}ч ${m}м`:`${h}ч`); };
-const fmtClk = ts => { let d=new Date(ts); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-const fmtDateClk = ts => { let d=new Date(ts); return `${pad(d.getDate())}.${pad(d.getMonth()+1)} в ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-
-function draw() {
-  let now = Date.now(), q = document.getElementById("qIn").value.toLowerCase(), box = document.getElementById("list");
-  box.innerHTML = "";
-
-  let latest = null, hotMob = null;
-  mobs.forEach(m => {
-    let t = m.updAt || m.killedAt;
-    if (t && m.by && (!latest || t > latest.t)) latest = { by: m.by, t: t, name: m.name };
+const $=id=>document.getElementById(id);
+const FB="https://boss-timer-"+"60832-default-rtdb"+".europe-west1.firebasedatabase.app";
+const BASE_TITLE="Royal Quest: Вестник Боссов";
+const RAW="Древний Энт|Каталания|boss|88|88;Королева Крыс|Катакомбы 3|boss|125|125;Тёмный Шаман|Элгор|boss|205|205;Архон|Междуречье|boss|245|245;Эдвард|Особняк 2|boss|245|245;Зверомор|Мушрум|boss|245|245;Деструктор|Мара|boss|305|305;Гигантская Тортолла|Трогул|boss|305|305;Хьюго|Берега битв|boss|305|305;Баксбакуалануксивайе|Берега битв|boss|305|305;Денгур|Чертог|boss|305|305;Зибо|Север|boss|360|600;Пружинка|Макдар|boss|485|485;Воко|Обиталище|boss|605|605;Гоблин без головы|Сев. Кабук|elite|10|10;Король Мышей|Катакомбы 3|elite|20|20;Лякуша|Тадано|elite|20|20;Жужелица Тёмная|Шахты -3|elite|30|30;Золотой Скарабей (1 эт.)|Пирамида 1 эт.|elite|30|30;Золотой Скарабей (2 эт.)|Пирамида 2 эт.|elite|30|30;Тёмный Оракул|Пирамида 2|elite|60|60;Богатый Упырь (Кат)|Катакомбы|elite|70|70;Пещерный Волк|Торговый путь|elite|108|108;Королевская Терния|Элгор|elite|117|117;Богатый Упырь (Склеп)|Склепы|elite|120|120;Альфа Самец|Морра/Ямы/Ворлакс|elite|120|120;Королева Термитов|Шахты -1|elite|120|120;Золотой Таракан|Катакомбы 2|elite|120|120;Кабан Вожак|Триозёрье/Долина|elite|120|120;Королевский Паук|Подз. паутины|elite|120|120;Самка Жужа|Иллаир|elite|120|120;Слепоглаз|Крокос|elite|120|120;Мега Ирекс|Разлом|elite|120|120;Советник Остина|Разбойники|elite|120|120;Фараон|Пирамида 2|elite|120|120;Хозяин (1 эт.)|Особняк 1 эт.|elite|120|120;Хозяин (2 эт.)|Особняк 2 эт.|elite|120|120;Чёрная Вдова|Пещера Загров|elite|120|120;Пламярык|Прииск|elite|240|240";
+const rd=(k,f="")=>{try{const v=localStorage.getItem(k);return v===null?f:v}catch{return f}};
+const wr=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+const rm=k=>{try{localStorage.removeItem(k)}catch{}};
+const setSt=t=>{const e=$("st");if(e&&e.textContent!==t)e.textContent=t};
+function mountApp(){
+  const app=$("app");
+  if(!app||app.dataset.ready)return;
+  app.dataset.ready="1";
+  const hdr=document.createElement("header");
+  const hl=document.createElement("div");
+  hl.style.cssText="display:flex;gap:8px;align-items:center;flex-wrap:wrap";
+  const brand=document.createElement("b");
+  brand.textContent="⚔️ Вестник Боссов";
+  const st=document.createElement("span");
+  st.id="st";
+  st.style.cssText="font-size:12px;color:#60a5fa";
+  st.textContent="Синхр...";
+  const lu=document.createElement("span");
+  lu.id="lastUpd";
+  lu.className="upd-badge";
+  lu.style.display="none";
+  hl.append(brand,st,lu);
+  const hr=document.createElement("div");
+  hr.id="hdrRight";
+  hr.style.cssText="display:flex;gap:6px;align-items:center;flex-wrap:wrap";
+  const ub=document.createElement("span");
+  ub.id="uBadge";
+  ub.style.cssText="color:#10b981;font-weight:bold;margin-right:4px";
+  const sb=document.createElement("button");
+  sb.type="button";
+  sb.id="sndBtn";
+  sb.onclick=toggleSound;
+  const lb=document.createElement("button");
+  lb.type="button";
+  lb.textContent="📜 Лог";
+  lb.onclick=()=>toggleLog(true);
+  const ob=document.createElement("button");
+  ob.type="button";
+  ob.textContent="Выйти";
+  ob.onclick=logout;
+  hr.append(ub,sb,lb,ob);
+  hdr.append(hl,hr);
+  const tb=document.createElement("div");
+  tb.className="toolbar";
+  const fl=document.createElement("div");
+  fl.className="filters";
+  new Array(
+    new Array("all","Все"),
+    new Array("act","Активные"),
+    new Array("boss","Боссы"),
+    new Array("elite","Элитки")
+  ).forEach(pair=>{
+    const b=document.createElement("button");
+    b.type="button";
+    b.className=pair.at(0)==="all"?"fbtn active":"fbtn";
+    b.textContent=pair.at(1);
+    b.onclick=()=>setF(pair.at(0),b);
+    fl.appendChild(b);
   });
-  let luEl = document.getElementById("lastUpd");
-  if (latest) {
-    luEl.style.display = "inline-block";
-    luEl.textContent = `🕒 Обновил: ${latest.by} (${latest.name}, ${fmtDateClk(latest.t)})`;
-  } else {
-    luEl.style.display = "none";
-  }
-
-  let list = mobs.map(m => {
-    let kd = m.min===m.max ? fmtHM(m.min) : `${fmtHM(m.min)} – ${fmtHM(m.max)}`;
-    if (!m.killedAt) return {m, kd, st:"idle", pr:4, srt:9e12, txt:kd, pct:0};
-    let t1 = m.killedAt + m.min*60000, t2 = m.killedAt + m.max*60000;
-    let key5 = m.id + "_5m_" + m.killedAt;
-    let keyR = m.id + "_rp_" + m.killedAt;
-
-    if (now < t1) {
-      let left = t1 - now;
-      if (left <= 300000 && !alerted[key5]) { markAlert(key5); triggerAlert("5m", m); }
-      return {m, kd, st:"wait", pr:2, srt:left, txt:`⏳ ${fmt(left)} (в ${fmtClk(t1)})`, pct:((m.min*60000-left)/(m.min*60000))*100};
-    }
-    if (now <= t2) {
-      if (!hotMob) hotMob = m.name;
-      if (!alerted[keyR]) { markAlert(keyR); triggerAlert("resp", m); }
-      return {m, kd, st:"window", pr:1, srt:t2-now, txt:m.min===m.max?"🔥 РЕСП!":`🔥 ОКНО ${fmt(t2-now)} (до ${fmtClk(t2)})`, pct:100};
-    }
-    if (now - t2 <= 180000 && !hotMob) hotMob = m.name;
-    if (now - t2 <= 60000 && !alerted[keyR]) { markAlert(keyR); triggerAlert("resp", m); }
-    return {m, kd, st:"over", pr:0, srt:-(now-t2), txt:"🚨 +"+fmt(now-t2), pct:100};
-  }).filter(x => {
-    if (q && !x.m.name.toLowerCase().includes(q) && !x.m.loc.toLowerCase().includes(q)) return false;
-    if (fMode==="act") return x.st!=="idle";
-    if (fMode==="win") return x.st==="window"||x.st==="over";
-    if (fMode==="boss"||fMode==="elite") return x.m.type===fMode;
-    return true;
-  }).sort((a,b) => a.pr!==b.pr ? a.pr-b.pr : (a.pr===4 ? a.m.id-b.m.id : a.srt-b.srt));
-
-  if (hotMob && Math.floor(now / 1000) % 2 === 0) {
-    document.title = "🔥 РЕСП: " + hotMob + "!";
-  } else {
-    document.title = "Royal Quest — Таймер Гильдии";
-  }
-
-  list.forEach(x => {
-    let d = document.createElement("div"); d.className = "card st-" + x.st;
-    let updTime = x.m.updAt || x.m.killedAt;
-    let whoInfo = (x.st !== "idle" && x.m.by) ? ` • Обновил: <b style="color:#cbd5e1">${x.m.by}</b> (${fmtClk(updTime)})` : "";
-    d.innerHTML = `<div><b>${x.m.name}</b> <small style="color:#8b92a5">(${x.m.loc})</small><div style="font-size:12px;color:#8b92a5">КД: ${x.kd}${whoInfo}</div></div><div><b>${x.txt}</b><div class="track"><div class="fill" style="width:${x.pct}%"></div></div></div>`;
-    let ac = document.createElement("div"); ac.className = "actions";
-    let bk = document.createElement("button"); bk.className = "kill"; bk.textContent = "⚔️ Убит";
-    bk.onclick = () => { let t = Date.now(); x.m.killedAt = t; x.m.updAt = t; x.m.by = user; push(); addLog(x.m.name, `⚔️ Убит в ${fmtClk(t)}`); draw(); };
-    ac.appendChild(bk);
-    if (x.st !== "idle") {
-      let be = document.createElement("button"); be.textContent = "⚙️ Правка";
-      be.onclick = () => openEdit(x.m.id);
-      ac.appendChild(be);
-    }
-    d.appendChild(ac); box.appendChild(d);
-  });
+  const hb=document.createElement("button");
+  hb.type="button";
+  hb.textContent="❓ Помощь";
+  hb.onclick=()=>toggleHelp(true);
+  fl.appendChild(hb);
+  const qi=document.createElement("input");
+  qi.id="qIn";
+  qi.placeholder="🔍 Поиск...";
+  qi.oninput=draw;
+  tb.append(fl,qi);
+  const ls=document.createElement("div");
+  ls.id="list";
+  app.append(hdr,tb,ls);
 }
-if (user) start();
+let mobs=RAW.split(";").map((r,i)=>{const p=r.split("|");return{id:i+1,name:p.at(0),loc:p.at(1),type:p.at(2),min:Number(p.at(3)),max:Number(p.at(4)),killedAt:null,by:"",updAt:null}});
+let user=rd("rq_u",""),fMode="all",soundOn=rd("rq_snd","1")!=="0",alerted={};
+try{const s=JSON.parse(rd("rq_alerted","{}"));if(s&&typeof s==="object")alerted=s}catch{}
+let audioCtx=null,bestVoice=null,isSpeaking=false,lastOrderKey="",editMobId=null,started=false,pullTimer=null,drawTimer=null,pullBusy=false,embersRaf=0,tickEmbersFn=null;
+const speechQueue=new Array(),cardCache=new Map(),pendingWrites=new Map();
+const pad=n=>n<10?"0"+n:String(n);
+const fmt=ms=>{ms=Math.max(0,ms);const s=Math.floor(ms/1e3),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sc=s%60;return h>0?`${h}ч ${pad(m)}м ${pad(sc)}с`:`${pad(m)}м ${pad(sc)}с`};
+const fmtHM=mins=>{const h=Math.floor(mins/60),m=mins%60;return h===0?`${m}м`:m>0?`${h}ч ${m}м`:`${h}ч`};
+const fmtClk=ts=>{const d=new Date(ts);return`${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const fmtDateClk=ts=>{const d=new Date(ts);return`${pad(d.getDate())}.${pad(d.getMonth()+1)} в ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+function pruneAlerted(){const c=Date.now()-1728e5;let ch=false;for(const k of Object.keys(alerted)){const v=alerted[k];if(typeof v==="number"&&v>1e12&&v<c){delete alerted[k];ch=true}}if(ch)wr("rq_alerted",JSON.stringify(alerted))}
+function markAlert(k){alerted[k]=Date.now();pruneAlerted();wr("rq_alerted",JSON.stringify(alerted))}
+async function fetchJson(u,o={},ms=8e3){const c=new AbortController(),id=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{...o,signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(id)}}
+function pickBestVoice(){if(!("speechSynthesis"in window))return;const vs=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().includes("ru"));if(!vs.length)return;for(const p of new Array("google","svetlana","irina","yandex","milena","katya","alena","natural")){const f=vs.find(v=>v.name.toLowerCase().includes(p));if(f){bestVoice=f;return}}bestVoice=vs.at(0)}
+if("speechSynthesis"in window){pickBestVoice();speechSynthesis.onvoiceschanged=pickBestVoice}
+function getAudio(){if(!audioCtx){const C=window.AudioContext||window.webkitAudioContext;if(C)audioCtx=new C()}if(audioCtx&&audioCtx.state==="suspended")audioCtx.resume().catch(()=>{});return audioCtx}
+const formatSpeech=s=>String(s).replace(" (1 эт.)","").replace(" (2 эт.)","").replace(" (Кат)","").replace(" (Склеп)","").replace("1 эт.",", первый этаж").replace("2 эт.",", второй этаж").replace("Сев.","Северный").replace("Подз.","Подземелье").replace("Шахты -1","Шахты, минус первый уровень").replace("Шахты -3","Шахты, минус третий уровень").replace("Катакомбы 2","Катакомбы, второй этаж").replace("Катакомбы 3","Катакомбы, третий этаж").replace("Пирамида 2","Пирамида, второй этаж").replace("Особняк 2","Особняк, второй этаж").split("/").join(", ");
+function pumpSpeech(){if(!soundOn||isSpeaking||!speechQueue.length||!("speechSynthesis"in window))return;isSpeaking=true;try{if(!bestVoice)pickBestVoice();if(speechSynthesis.paused)speechSynthesis.resume();const u=new SpeechSynthesisUtterance(formatSpeech(speechQueue.shift()));if(bestVoice)u.voice=bestVoice;u.lang="ru-RU";u.rate=.96;u.pitch=1.04;const done=()=>{isSpeaking=false;setTimeout(pumpSpeech,120)};u.onend=done;u.onerror=done;speechSynthesis.speak(u)}catch{isSpeaking=false}}
+function speakText(t){if(!soundOn||!("speechSynthesis"in window))return;if(speechQueue.length>=6)speechQueue.shift();speechQueue.push(t);pumpSpeech()}
+function triggerAlert(type,mob){if(!soundOn)return;const ctx=getAudio();if(ctx){const notes=type==="5m"?new Array(587.33,880,587.33,880):new Array(523.25,659.25,783.99,1046.5,783.99,1046.5),step=type==="5m"?.22:.16;notes.forEach((f,i)=>{const o1=ctx.createOscillator(),o2=ctx.createOscillator(),g=ctx.createGain(),t0=ctx.currentTime+i*step,tE=t0+step+.29;o1.type="triangle";o2.type="sine";o1.frequency.value=f;o2.frequency.value=f*1.5;g.gain.setValueAtTime(.01,t0);g.gain.linearRampToValueAtTime(.55,t0+.03);g.gain.exponentialRampToValueAtTime(.001,t0+step+.28);o1.connect(g);o2.connect(g);g.connect(ctx.destination);o1.onended=()=>{o1.disconnect();o2.disconnect();g.disconnect()};o1.start(t0);o2.start(t0);o1.stop(tE);o2.stop(tE)})}if(mob){const k=mob.type==="boss"?"босса":"элитки",m=type==="5m"?`Через 5 минут респаун ${k}: ${mob.name}, ${mob.loc}`:`Респаун ${k}: ${mob.name}, ${mob.loc}`;setTimeout(()=>speakText(m),1150)}}
+const updateSoundBtn=()=>{const b=$("sndBtn");if(b)b.textContent=soundOn?"🔔 Звук: ВКЛ":"🔕 Звук: ВЫКЛ"};
+function toggleSound(){soundOn=!soundOn;wr("rq_snd",soundOn?"1":"0");updateSoundBtn();if(soundOn){triggerAlert("resp",null);setTimeout(()=>speakText("Респаун элитки: Золотой Скарабей (1 эт.), Пирамида 1 эт."),1150)}else{speechQueue.length=0;isSpeaking=false;if("speechSynthesis"in window)speechSynthesis.cancel()}}
+const toggleHelp=s=>{const e=$("helpModal");if(e)e.style.display=s?"flex":"none"};
+async function isBanned(n){try{return!!(await fetchJson(`${FB}/rq_banned/${encodeURIComponent(n.toLowerCase())}.json`))}catch{return false}}
+const fetchLogs=async()=>{const r=await fetchJson(`${FB}/rq_logs.json`),arr=r?(Array.isArray(r)?r:Object.values(r)):new Array();return arr.filter(x=>x&&typeof x==="object").sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,50)};
+const addLog=async(m,a)=>{try{await fetchJson(`${FB}/rq_logs.json`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:Date.now(),u:user,m,a})})}catch{}};
+function renderLogRows(box,items,showMob,emptyTxt){box.textContent="";if(!items.length){const e=document.createElement("div");e.className="muted";e.textContent=emptyTxt;box.appendChild(e);return}const f=document.createDocumentFragment();items.forEach(it=>{const r=document.createElement("div");r.className="log-row";const l=document.createElement("span"),u=document.createElement("b");u.style.color="#60a5fa";u.textContent=it.u||"?";l.appendChild(u);if(showMob){l.appendChild(document.createTextNode(" • "));const m=document.createElement("b");m.textContent=it.m||"";l.appendChild(m)}l.appendChild(document.createTextNode(": "+(it.a||"")));const rt=document.createElement("span");rt.style.color="#8b92a5";rt.style.whiteSpace="nowrap";rt.textContent=it.t?fmtDateClk(it.t):"";r.append(l,rt);f.appendChild(r)});box.appendChild(f)}
+async function toggleLog(s){const md=$("logModal");if(!md)return;md.style.display=s?"flex":"none";if(!s)return;const b=$("logBox");if(!b)return;b.textContent="Загрузка...";try{renderLogRows(b,await fetchLogs(),true,"Лог пока пуст")}catch{b.textContent="Ошибка загрузки лога"}}
+const setEditBusy=b=>document.querySelectorAll(".edit-act").forEach(x=>x.disabled=b);
+function openEdit(id){const m=mobs.find(x=>x.id===id);if(!m||!m.killedAt)return;editMobId=id;if($("editTitle"))$("editTitle").textContent="⚙️ "+m.name;const d=new Date(m.killedAt);if($("editTimeIn"))$("editTimeIn").value=`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;if($("editModal"))$("editModal").style.display="flex";loadMobHistory(m.name)}
+function closeEdit(){editMobId=null;if($("editModal"))$("editModal").style.display="none"}
+async function loadMobHistory(name){const b=$("mobLogBox");if(!b)return;b.textContent="Загрузка...";try{renderLogRows(b,(await fetchLogs()).filter(x=>x.m===name),false,"Записей пока нет")}catch{b.textContent="Ошибка загрузки"}}
+async function applyExactTime(){const m=mobs.find(x=>x.id===editMobId),v=$("editTimeIn")?.value.trim()||"";if(!m||!v)return;setEditBusy(true);try{const p=v.split(":"),hh=Number(p.at(0)),mm=Number(p.at(1)),ss=p.length>2?Number(p.at(2)):0;if(Number.isNaN(hh)||Number.isNaN(mm)||Number.isNaN(ss))return;const d=new Date();d.setHours(hh,mm,ss,0);if(d.getTime()>Date.now()+6e4)d.setDate(d.getDate()-1);const st=Date.now();m.killedAt=d.getTime();m.updAt=st;m.by=user;pendingWrites.set(m.id,st);draw();await pushMob(m);await addLog(m.name,`🕒 Убит в ${fmtClk(m.killedAt)}`);closeEdit()}finally{setEditBusy(false)}}
+async function shiftMob(mins){const m=mobs.find(x=>x.id===editMobId);if(!m||!m.killedAt)return;setEditBusy(true);try{const st=Date.now();m.killedAt+=mins*6e4;m.updAt=st;m.by=user;pendingWrites.set(m.id,st);const d=new Date(m.killedAt);if($("editTimeIn"))$("editTimeIn").value=`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;draw();await pushMob(m);await addLog(m.name,(mins>0?`+${mins}м`:`${mins}м`)+` (убит в ${fmtClk(m.killedAt)})`);if(editMobId===m.id)loadMobHistory(m.name)}finally{setEditBusy(false)}}
+async function resetMobTimer(){const m=mobs.find(x=>x.id===editMobId);if(!m)return;setEditBusy(true);try{const st=Date.now();m.killedAt=null;m.updAt=st;m.by="";pendingWrites.set(m.id,st);draw();await pushMob(m);await addLog(m.name,"⏹ Сброс таймера");closeEdit()}finally{setEditBusy(false)}}
+async function login(){const u=$("uIn")?.value.trim()||"",p=$("pIn")?.value.trim()||"",err=$("err"),btn=$("loginBtn");if(err)err.style.display="none";if(u.length<2){if(err){err.textContent="Введи ник (минимум 2 символа)!";err.style.display="block"}return}if(btn)btn.disabled=true;try{let real="rq2026";try{const v=await fetchJson(`${FB}/rq_guild_pass.json`);if(v)real=String(v)}catch{}if(p!==real){if(err){err.textContent="Неверный пароль гильдии!";err.style.display="block"}return}if(await isBanned(u)){if(err){err.textContent="Доступ для этого ника закрыт!";err.style.display="block"}return}user=u;wr("rq_u",u);fetchJson(`${FB}/rq_members/${encodeURIComponent(u)}.json`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(Date.now())}).catch(()=>{});getAudio();start()}finally{if(btn)btn.disabled=false}}
+function logout(){if(pullTimer)clearInterval(pullTimer);if(drawTimer)clearInterval(drawTimer);rm("rq_u");location.reload()}
+function start(){if(started)return;started=true;mountApp();updateSoundBtn();pruneAlerted();if($("auth"))$("auth").style.display="none";if($("app"))$("app").style.display="block";if($("uBadge"))$("uBadge").textContent="👤 "+user;document.addEventListener("click",getAudio,{once:true});draw();pull();pullTimer=setInterval(pull,5e3);drawTimer=setInterval(draw,1e3)}
+const mergeRemote=rem=>{const loc=new Map(mobs.map(i=>new Array(i.id,i)));return rem.filter(Boolean).map(r=>{const ps=pendingWrites.get(r.id),l=loc.get(r.id);if(ps&&l&&(r.updAt||0)<ps)return l;if(ps&&(r.updAt||0)>=ps)pendingWrites.delete(r.id);return r})};
+async function pull(){if(!user||pullBusy)return;pullBusy=true;try{if(await isBanned(user)){alert("Доступ в таймер гильдии закрыт.");logout();return}const d=await fetchJson(`${FB}/rq_guild_mobs.json`);if(Array.isArray(d)&&d.length){mobs=mergeRemote(d);setSt("Онлайн • ОК");draw()}else if(d&&typeof d==="object"){const a=Object.values(d).filter(Boolean).sort((x,y)=>x.id-y.id);if(a.length){mobs=mergeRemote(a);setSt("Онлайн • ОК");draw()}}else if(d===null)await pushAll()}catch{setSt("Офлайн")}finally{pullBusy=false}}
+async function pushAll(){try{await fetchJson(`${FB}/rq_guild_mobs.json`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(mobs)});setSt("Сохранено")}catch{setSt("Ошибка сохранения")}}
+async function pushMob(m){const i=mobs.findIndex(x=>x.id===m.id);if(i===-1)return pushAll();try{await fetchJson(`${FB}/rq_guild_mobs/${i}.json`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({killedAt:m.killedAt,updAt:m.updAt,by:m.by})});if(pendingWrites.get(m.id)===m.updAt)pendingWrites.delete(m.id);setSt("Сохранено")}catch{setSt("Ошибка сохранения")}}
+function setF(m,b){fMode=m;document.querySelectorAll(".fbtn").forEach(x=>x.classList.remove("active"));if(b)b.classList.add("active");draw()}
+function getCard(id){let e=cardCache.get(id);if(e)return e;const card=document.createElement("div"),info=document.createElement("div"),title=document.createElement("b"),loc=document.createElement("small"),meta=document.createElement("div");loc.style.color="#8b92a5";meta.className="muted";info.append(title,document.createTextNode(" "),loc,meta);const sc=document.createElement("div"),stxt=document.createElement("b"),tr=document.createElement("div"),fl=document.createElement("div");stxt.className="status-txt";tr.className="track";fl.className="fill";tr.appendChild(fl);sc.append(stxt,tr);const ac=document.createElement("div"),bk=document.createElement("button"),be=document.createElement("button");ac.className="actions";bk.type="button";bk.className="kill";bk.textContent="⚔️ Убит";bk.onclick=async()=>{const m=mobs.find(x=>x.id===id);if(!m||bk.disabled)return;bk.disabled=true;try{const t=Date.now();m.killedAt=t;m.updAt=t;m.by=user;pendingWrites.set(m.id,t);draw();await pushMob(m);await addLog(m.name,`⚔️ Убит в ${fmtClk(t)}`)}finally{bk.disabled=false}};be.type="button";be.textContent="⚙️ Правка";be.onclick=()=>openEdit(id);ac.append(bk,be);card.append(info,sc,ac);e={card,title,loc,meta,stxt,fl,be,lastMeta:""};cardCache.set(id,e);return e}
+function draw(){const box=$("list");if(!box){setSt("Нет блока #list");return}const now=Date.now(),q=$("qIn")?.value.trim().toLowerCase()||"",valid=new Set(mobs.map(i=>i.id));for(const id of cardCache.keys())if(!valid.has(id))cardCache.delete(id);let latest=null,hot=null;mobs.forEach(m=>{const t=m.updAt||m.killedAt;if(t&&m.by&&(!latest||t>latest.t))latest={by:m.by,t,name:m.name}});const lu=$("lastUpd");if(lu){if(latest){lu.style.display="inline-block";lu.textContent=`🕒 Обновил: ${latest.by} (${latest.name}, ${fmtDateClk(latest.t)})`}else lu.style.display="none"}const list=mobs.map(m=>{const kd=m.min===m.max?fmtHM(m.min):`от ${fmtHM(m.min)} до ${fmtHM(m.max)}`;if(!m.killedAt)return{m,kd,st:"idle",pr:4,srt:9e12,txt:kd,pct:0};const t1=m.killedAt+m.min*6e4,t2=m.killedAt+m.max*6e4,k5=`${m.id}_5m_${m.killedAt}`,kR=`${m.id}_rp_${m.killedAt}`;if(now<t1){const left=t1-now,tot=Math.max(1,m.min*6e4);if(left<=3e5&&!alerted[k5]){markAlert(k5);triggerAlert("5m",m)}return{m,kd,st:"wait",pr:2,srt:left,txt:`⏳ ${fmt(left)} (в ${fmtClk(t1)})`,pct:Math.min(100,Math.max(0,(tot-left)/tot*100))}}if(now<=t2){if(!hot)hot=m.name;if(!alerted[kR]){markAlert(kR);triggerAlert("resp",m)}return{m,kd,st:"window",pr:1,srt:t2-now,txt:m.min===m.max?"🔥 РЕСП!":`🔥 ОКНО ${fmt(t2-now)} (до ${fmtClk(t2)})`,pct:100}}if(now-t2<=18e4&&!hot)hot=m.name;if(now-t2<=6e4&&!alerted[kR]){markAlert(kR);triggerAlert("resp",m)}return{m,kd,st:"over",pr:0,srt:-(now-t2),txt:"🚨 +"+fmt(now-t2),pct:100}}).filter(x=>{if(q&&!x.m.name.toLowerCase().includes(q)&&!x.m.loc.toLowerCase().includes(q))return false;if(fMode==="act")return x.st!=="idle";if(fMode==="win")return x.st==="window"||x.st==="over";if(fMode==="boss"||fMode==="elite")return x.m.type===fMode;return true}).sort((a,b)=>a.pr!==b.pr?a.pr-b.pr:a.pr===4?a.m.id-b.m.id:a.srt-b.srt);const nt=hot&&Math.floor(now/1e3)%2===0?`🔥 РЕСП: ${hot}!`:BASE_TITLE;if(document.title!==nt)document.title=nt;const ok=list.map(x=>x.m.id).join(","),re=ok!==lastOrderKey,frag=re?document.createDocumentFragment():null;list.forEach(x=>{const e=getCard(x.m.id),c="card st-"+x.st;if(e.card.className!==c)e.card.className=c;if(e.title.textContent!==x.m.name)e.title.textContent=x.m.name;const lt=`(${x.m.loc})`;if(e.loc.textContent!==lt)e.loc.textContent=lt;const ut=x.m.updAt||x.m.killedAt,mk=`${x.kd}|${x.st}|${x.m.by}|${ut}`;if(e.lastMeta!==mk){e.lastMeta=mk;e.meta.textContent="";e.meta.appendChild(document.createTextNode("КД: "+x.kd));if(x.st!=="idle"&&x.m.by){e.meta.appendChild(document.createTextNode(" • Обновил: "));const by=document.createElement("b");by.style.color="#cbd5e1";by.textContent=x.m.by;e.meta.append(by,document.createTextNode(` (${fmtClk(ut)})`))}}if(e.stxt.textContent!==x.txt)e.stxt.textContent=x.txt;const wv=`${x.pct.toFixed(1)}%`;if(e.fl.style.width!==wv)e.fl.style.width=wv;e.be.style.display=x.st!=="idle"?"":"none";if(re)frag.appendChild(e.card)});if(re){lastOrderKey=ok;box.textContent="";box.appendChild(frag)}}
+function initEmbers(){const c=$("embers");if(!c||!c.getContext||(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches))return;const ctx=c.getContext("2d");let w=0,h=0;const rs=()=>{w=c.width=innerWidth;h=c.height=innerHeight};rs();addEventListener("resize",rs);const sp=Array.from({length:34},()=>({x:Math.random()*w,y:Math.random()*h,r:1+Math.random()*2.1,vy:.35+Math.random()*.9,vx:(Math.random()-.5)*.45,a:.25+Math.random()*.65,ph:Math.random()*6.283}));tickEmbersFn=ts=>{if(document.hidden){embersRaf=0;return}ctx.clearRect(0,0,w,h);for(const s of sp){s.y-=s.vy;s.x+=s.vx+Math.sin(ts*.0014+s.ph)*.28;if(s.y<-8){s.y=h+8;s.x=Math.random()*w}if(s.x<-8)s.x=w+8;if(s.x>w+8)s.x=-8;ctx.beginPath();ctx.fillStyle=`rgba(255,168,76,${s.a.toFixed(2)})`;ctx.arc(s.x,s.y,s.r,0,6.283);ctx.fill()}embersRaf=requestAnimationFrame(tickEmbersFn)};embersRaf=requestAnimationFrame(tickEmbersFn)}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){toggleLog(false);closeEdit();toggleHelp(false)}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){if(embersRaf){cancelAnimationFrame(embersRaf);embersRaf=0}}else{if(document.title!==BASE_TITLE)document.title=BASE_TITLE;if(tickEmbersFn&&!embersRaf)embersRaf=requestAnimationFrame(tickEmbersFn)}});
+initEmbers();
+if(user)start();
 </script>
 </body>
 </html>
