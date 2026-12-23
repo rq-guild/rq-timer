@@ -80,9 +80,9 @@ body.no-xmas button.kill{background:#10b981;border-color:#10b981}
 button.danger{background:rgba(239,68,68,.18);color:#fca5a5;border-color:#ef4444}
 button.fav-btn{background:transparent;border:none;padding:2px 6px 2px 0;font-size:17px;line-height:1;color:#64748b;box-shadow:none}
 button.fav-btn.on{color:#fbbf24;text-shadow:0 0 8px rgba(251,191,36,.5)}
-input{background:rgba(15,23,42,.9);border:1px solid rgba(148,163,184,.3);color:#fff;padding:8px 10px;border-radius:7px;font:inherit;min-width:0}
-body.no-xmas input{background:rgba(18,20,24,.9);border-color:#2c313c}
-input:focus{outline:none;border-color:#38bdf8}
+input,select{background:rgba(15,23,42,.9);border:1px solid rgba(148,163,184,.3);color:#fff;padding:8px 10px;border-radius:7px;font:inherit;min-width:0}
+body.no-xmas input,body.no-xmas select{background:rgba(18,20,24,.9);border-color:#2c313c}
+input:focus,select:focus{outline:none;border-color:#38bdf8}
 .card{
   background:rgba(22,30,46,.88);backdrop-filter:blur(5px);
   border:1px solid rgba(148,163,184,.22);border-left:5px solid #475569;
@@ -110,10 +110,11 @@ body.no-xmas .card{background:rgba(28,31,38,.88);border-color:#2c313c;box-shadow
   border:1px solid rgba(125,211,252,.45);
   box-shadow:0 15px 40px rgba(0,0,0,.85),0 0 25px rgba(56,189,248,.15);
   padding:26px;border-radius:14px;display:flex;flex-direction:column;
-  gap:12px;width:100%;max-width:330px;text-align:center
+  gap:11px;width:100%;max-width:340px;text-align:center
 }
-.box input{background:rgba(10,16,28,.92);text-align:center}
+.box input,.box select{background:rgba(10,16,28,.92);text-align:center;text-align-last:center}
 .box button{padding:9px;font-size:15px}
+.cls-tag{font-size:11px;padding:1px 6px;border-radius:4px;font-weight:700;display:inline-block;vertical-align:middle;margin:0 4px 0 2px;border:1px solid rgba(255,255,255,.15)}
 .upd-badge{font-size:12px;background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.35);color:#bae6fd;padding:3px 8px;border-radius:6px;max-width:100%;overflow-wrap:break-word}
 .ann-bar{background:linear-gradient(90deg,rgba(251,191,36,.2),rgba(16,185,129,.18));border:1px solid rgba(251,191,36,.5);color:#fef08a;padding:8px 12px;border-radius:8px;margin-bottom:10px;font-size:13px;font-weight:600;display:none;overflow-wrap:break-word}
 .corpse-top{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
@@ -123,7 +124,7 @@ body.no-xmas .card{background:rgba(28,31,38,.88);border-color:#2c313c;box-shadow
 .badge-b{font-size:11px;padding:2px 6px;border-radius:4px;background:rgba(239,68,68,.18);color:#fca5a5;border:1px solid rgba(239,68,68,.35)}
 .badge-e{font-size:11px;padding:2px 6px;border-radius:4px;background:rgba(56,189,248,.18);color:#bae6fd;border:1px solid rgba(56,189,248,.35)}
 .modal{position:fixed;inset:0;background:rgba(6,10,18,.8);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:20;padding:15px}
-.modal-card{background:#161e2e;border:1px solid rgba(125,211,252,.35);border-radius:12px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 50px rgba(0,0,0,.7)}
+.modal-card{background:#161e2e;border:1px solid rgba(125,211,252,.35);border-radius:12px;width:100%;max-width:500px;max-height:90vh;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 50px rgba(0,0,0,.7)}
 .log-list{max-height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
 .log-row{background:#0f1623;border:1px solid rgba(148,163,184,.2);padding:7px 10px;border-radius:6px;font-size:13px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .log-row>span:first-child{min-width:0;overflow-wrap:break-word}
@@ -144,7 +145,18 @@ body.no-xmas .card{background:rgba(28,31,38,.88);border-color:#2c313c;box-shadow
   <div class="box">
     <div id="authSub" style="font-size:12px;color:#7dd3fc;font-weight:700;letter-spacing:1.2px;text-transform:uppercase">❄️ Royal Quest • Зима ❄️</div>
     <h3 id="authTitle" style="margin:0;font-size:20px">🎄 Вестник Боссов</h3>
-    <input id="uIn" placeholder="Твой игровой ник" maxlength="24" autocomplete="username" onkeydown="if(event.key==='Enter')$('pIn').focus()">
+    <input id="uIn" placeholder="Твой игровой ник" maxlength="24" autocomplete="username" onkeydown="if(event.key==='Enter')$('cIn').focus()">
+    <select id="cIn" onkeydown="if(event.key==='Enter')$('pIn').focus()">
+      <option value="">— Выбери класс персонажа —</option>
+      <option value="Крестоносец">🛡️ Крестоносец</option>
+      <option value="Тёмный рыцарь">💀 Тёмный рыцарь</option>
+      <option value="Волшебник">🔮 Волшебник</option>
+      <option value="Чернокнижник">🔥 Чернокнижник</option>
+      <option value="Снайпер">🎯 Снайпер</option>
+      <option value="Охотник">🏹 Охотник</option>
+      <option value="Разбойник">🗡️ Разбойник</option>
+      <option value="Ассасин">🌑 Ассасин</option>
+    </select>
     <input id="pIn" type="password" placeholder="Пароль гильдии" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
     <div id="err" style="color:#fca5a5;font-size:13px;display:none"></div>
     <button type="button" id="loginBtn" class="primary" onclick="login()">🎁 Войти в таймер</button>
@@ -196,7 +208,7 @@ body.no-xmas .card{background:rgba(28,31,38,.88);border-color:#2c313c;box-shadow
       <div class="help-item"><b>3. Вкладка «💀 Трупы»:</b> задай время исчезновения трупа через <b>✏️</b> (для боссов в минутах, для элиток в секундах) — оно синхронизируется со всей гильдией и определяет длительность паузы перед стартом основного таймера.</div>
       <div class="help-item"><b>4. Личное избранное (звёздочка ☆ / ⭐):</b> нажми на звёздочку рядом с именем моба, чтобы закрепить его вверху списка и отфильтровать через кнопку <b>«⭐ Избранное»</b>.</div>
       <div class="help-item"><b>5. Умный звук и сводка в Discord:</b> кнопка звука переключает 3 режима (<b>Все</b> → <b>Только избранное</b> → <b>Выкл</b>). Кнопка <b>«📋 Сводка»</b> копирует список активных таймеров для отправки в чат или Discord.</div>
-      <div class="help-item"><b>6. Общий журнал («📜 Лог»):</b> показывает последние 50 действий всех согильдийцев. Всегда видно, кто, кого и во сколько отметил или поправил.</div>
+      <div class="help-item"><b>6. Общий журнал («📜 Лог»):</b> показывает последние 50 действий всех согильдийцев. Всегда видно, кто, кого, каким классом и во сколько отметил или поправил.</div>
     </div>
   </div>
 </div>
@@ -335,8 +347,29 @@ const baseMobs=RAW.split(";").map((r,i)=>{
     custom:false,killedAt:null,by:"",updAt:null
   };
 });
+const CLASS_META={
+  "Крестоносец":{ico:"🛡️",bg:"rgba(250,204,21,.16)",fg:"#fde047",bd:"rgba(250,204,21,.4)"},
+  "Тёмный рыцарь":{ico:"💀",bg:"rgba(168,85,247,.18)",fg:"#d8b4fe",bd:"rgba(168,85,247,.42)"},
+  "Волшебник":{ico:"🔮",bg:"rgba(56,189,248,.16)",fg:"#7dd3fc",bd:"rgba(56,189,248,.4)"},
+  "Чернокнижник":{ico:"🔥",bg:"rgba(249,115,22,.18)",fg:"#fdba74",bd:"rgba(249,115,22,.42)"},
+  "Снайпер":{ico:"🎯",bg:"rgba(16,185,129,.16)",fg:"#6ee7b7",bd:"rgba(16,185,129,.4)"},
+  "Охотник":{ico:"🏹",bg:"rgba(132,204,22,.16)",fg:"#bef264",bd:"rgba(132,204,22,.4)"},
+  "Разбойник":{ico:"🗡️",bg:"rgba(239,68,68,.16)",fg:"#fca5a5",bd:"rgba(239,68,68,.4)"},
+  "Ассасин":{ico:"🌑",bg:"rgba(148,163,184,.18)",fg:"#cbd5e1",bd:"rgba(148,163,184,.4)"}
+};
+function makeClassBadge(cls){
+  if(!cls)return null;
+  const st=Reflect.get(CLASS_META,cls)||{ico:"⚔️",bg:"rgba(148,163,184,.16)",fg:"#cbd5e1",bd:"rgba(148,163,184,.35)"};
+  const sp=document.createElement("span");
+  sp.className="cls-tag";
+  sp.style.background=st.bg;
+  sp.style.color=st.fg;
+  sp.style.borderColor=st.bd;
+  sp.textContent=`${st.ico} ${cls}`;
+  return sp;
+}
 let mobs=baseMobs.map(x=>({...x}));
-let user=rd("rq_u",""),fMode="all",soundMode=rd("rq_snd","all");
+let user=rd("rq_u",""),userClass=rd("rq_cls",""),fMode="all",soundMode=rd("rq_snd","all");
 let snowOn=rd("rq_snow","1")!=="0",xmasOn=rd("rq_xmas","1")!=="0";
 let alerted={},favSet=new Set(),corpseMap={sum_boss:"15м",sum_elite:"60с"};
 if(soundMode==="1")soundMode="all";
@@ -361,7 +394,13 @@ function applyXmasTheme(on){
   if(showSnow&&tickSnowFn&&!snowRaf)snowRaf=requestAnimationFrame(tickSnowFn);
   else if(!showSnow&&snowRaf){cancelAnimationFrame(snowRaf);snowRaf=0}
   if($("brandTitle"))$("brandTitle").textContent=xmasOn?"🎄 Вестник Боссов ❄️":"⚔️ Вестник Боссов";
-  if($("uBadge"))$("uBadge").textContent=(xmasOn?"🎅 ":"👤 ")+user;
+  const ub=$("uBadge");
+  if(ub){
+    ub.textContent="";
+    ub.appendChild(document.createTextNode((xmasOn?"🎅 ":"👤 ")+user));
+    const cb=makeClassBadge(userClass);
+    if(cb)ub.append(document.createTextNode(" "),cb);
+  }
   if($("authSub"))$("authSub").textContent=xmasOn?"❄️ Royal Quest • Зима ❄️":"Royal Quest";
   if($("authTitle"))$("authTitle").textContent=xmasOn?"🎄 Вестник Боссов":"⚔️ Вестник Боссов";
   if($("loginBtn"))$("loginBtn").textContent=xmasOn?"🎁 Войти в таймер":"Войти в таймер";
@@ -542,7 +581,7 @@ const fetchLogs=async()=>{
   return arr.filter(x=>x&&typeof x==="object").sort((a,b)=>(b.t||0)-(a.t||0));
 };
 const addLog=async(m,a)=>{
-  try{await fetchJson(`${FB}/rq_logs.json`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:Date.now(),u:user,m,a})})}
+  try{await fetchJson(`${FB}/rq_logs.json`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:Date.now(),u:user,c:userClass,m,a})})}
   catch{}
 };
 function renderLogRows(box,items,showMob,emptyTxt){
@@ -553,6 +592,8 @@ function renderLogRows(box,items,showMob,emptyTxt){
     const r=document.createElement("div");r.className="log-row";
     const l=document.createElement("span"),u=document.createElement("b");
     u.style.color="#7dd3fc";u.textContent=it.u||"?";l.appendChild(u);
+    const cb=makeClassBadge(it.c);
+    if(cb)l.appendChild(cb);
     if(showMob){
       l.appendChild(document.createTextNode(" • "));
       const m=document.createElement("b");m.textContent=it.m||"";l.appendChild(m);
@@ -650,22 +691,23 @@ async function markMobKilled(id,btn){
   }finally{if(btn)btn.disabled=false}
 }
 async function login(){
-  const u=$("uIn")?.value.trim()||"",p=$("pIn")?.value.trim()||"";
+  const u=$("uIn")?.value.trim()||"",c=$("cIn")?.value.trim()||"",p=$("pIn")?.value.trim()||"";
   const err=$("err"),btn=$("loginBtn");
   if(err)err.style.display="none";
   if(u.length<2){if(err){err.textContent="Введи ник (минимум 2 символа)!";err.style.display="block"}return}
+  if(!c){if(err){err.textContent="Выбери класс персонажа!";err.style.display="block"}return}
   if(btn)btn.disabled=true;
   try{
     let real="rq2026";
     try{const v=await fetchJson(`${FB}/rq_guild_pass.json`);if(v)real=String(v)}catch{}
     if(p!==real){if(err){err.textContent="Неверный пароль гильдии!";err.style.display="block"}return}
     if(await isBanned(u)){if(err){err.textContent="Доступ для этого ника закрыт!";err.style.display="block"}return}
-    user=u;wr("rq_u",u);
-    fetchJson(`${FB}/rq_members/${encodeURIComponent(u)}.json`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(Date.now())}).catch(()=>{});
+    user=u;userClass=c;wr("rq_u",u);wr("rq_cls",c);
+    fetchJson(`${FB}/rq_members/${encodeURIComponent(u)}.json`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:Date.now(),c})}).catch(()=>{});
     getAudio();start();
   }finally{if(btn)btn.disabled=false}
 }
-function logout(){if(pullTimer)clearInterval(pullTimer);if(drawTimer)clearInterval(drawTimer);rm("rq_u");location.reload()}
+function logout(){if(pullTimer)clearInterval(pullTimer);if(drawTimer)clearInterval(drawTimer);rm("rq_u");rm("rq_cls");location.reload()}
 function start(){
   if(started)return;started=true;
   mountApp();updateSoundBtn();updateSnowBtn();pruneAlerted();
@@ -851,11 +893,9 @@ function drawCorpseTab(cbx,q,now){
         info.appendChild(st);
       }
     }
-    const runBtn=document.createElement("button");runBtn.type="button";runBtn.className="kill";runBtn.textContent="▶";
-    runBtn.title="Отметить убийство и запустить таймер";runBtn.onclick=()=>markMobKilled(m.id,runBtn);
     const btn=document.createElement("button");btn.type="button";btn.textContent="✏️";
     btn.title="Указать время трупа для "+m.name;btn.onclick=()=>editCorpseTime("m_"+m.id,m.name,unit);
-    right.append(info,runBtn,btn);row.append(left,right);f.appendChild(row);
+    right.append(info,btn);row.append(left,right);f.appendChild(row);
   });
   cbx.appendChild(f);
 }
